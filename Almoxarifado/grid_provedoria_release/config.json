@@ -4,7 +4,7 @@
   "nome_tabela": "public.mro_tasks",
   "descricao": "Provedoria — Tela de Monitoramento de Liberação (Gated Process)",
   "login": "william",
-  "data_alteracao": "2026-08-20 10:54",
+  "data_alteracao": "2026-09-01 09:53",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "mro_materials",

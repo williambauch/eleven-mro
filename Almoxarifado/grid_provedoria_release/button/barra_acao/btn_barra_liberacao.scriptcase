@@ -1,0 +1,15 @@
+<?php
+// ============================================================
+// BOTÃO DE BARRA DE AÇÃO: btn_barra_liberacao
+// ============================================================
+// Tipo    : AJAX
+// Label   : Liberação Completa
+// Ícone   : fas fa-circle
+// Display : btn
+// Formato : icon_text
+// Estados:
+//   - state_released | label="Liberação Completa" | fas fa-circle | visual=yellow
+//   - state_partial | label="Liberação Parcial" | fas fa-circle-half-stroke | visual=violet
+//
+// Ação: evento Ajax "actbtn_btn_barra_liberacao_onClick" (events_ajax/)
+// ============================================================
