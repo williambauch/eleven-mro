@@ -9,64 +9,7 @@
   ],
   "campos": [
     {
-      "nome": "assignment_id",
-      "tipo": "int4",
-      "required": true,
-      "pk": true,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "NUMEROEDT",
-        "aceita_neg": "N",
-        "obrigatorio": true,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": true,
-        "chave_primaria": true
-      }
-    },
-    {
-      "nome": "task_id",
-      "tipo": "int4",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "NUMEROEDT",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "resource_id",
-      "tipo": "int4",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "planned_qty_hours",
+      "nome": "actual_qty_hours",
       "tipo": "numeric",
       "required": false,
       "pk": false,
@@ -85,22 +28,22 @@
       }
     },
     {
-      "nome": "role_id",
-      "tipo": "varchar",
-      "required": false,
-      "pk": false,
+      "nome": "assignment_id",
+      "tipo": "int4",
+      "required": true,
+      "pk": true,
       "ajuda": {
         "tipo": "Tippy"
       },
       "configuracao": {
         "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
+        "tipo_dado": "NUMEROEDT",
         "aceita_neg": "N",
-        "obrigatorio": false,
+        "obrigatorio": true,
         "formato_data": "NADA",
         "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
+        "read_only": true,
+        "chave_primaria": true
       }
     },
     {
@@ -142,45 +85,7 @@
       }
     },
     {
-      "nome": "updated_at",
-      "tipo": "datetime",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "DATAHORA",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "dd/mm/aaaa;hh:ii:ss",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "updated_by",
-      "tipo": "varchar",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "planned_skill_id",
+      "nome": "employee_id",
       "tipo": "int4",
       "required": false,
       "pk": false,
@@ -218,7 +123,26 @@
       }
     },
     {
-      "nome": "supervisor_id",
+      "nome": "planned_qty_hours",
+      "tipo": "numeric",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "VALOR",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "planned_skill_id",
       "tipo": "int4",
       "required": false,
       "pk": false,
@@ -228,6 +152,44 @@
       "configuracao": {
         "html_tipo": "TEXT",
         "tipo_dado": "NUMEROEDT",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "resource_id",
+      "tipo": "int4",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "role_id",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",
@@ -256,7 +218,26 @@
       }
     },
     {
-      "nome": "employee_id",
+      "nome": "status_code",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "supervisor_id",
       "tipo": "int4",
       "required": false,
       "pk": false,
@@ -275,8 +256,8 @@
       }
     },
     {
-      "nome": "actual_qty_hours",
-      "tipo": "numeric",
+      "nome": "task_id",
+      "tipo": "int4",
       "required": false,
       "pk": false,
       "ajuda": {
@@ -284,7 +265,7 @@
       },
       "configuracao": {
         "html_tipo": "TEXT",
-        "tipo_dado": "VALOR",
+        "tipo_dado": "NUMEROEDT",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",
@@ -294,7 +275,26 @@
       }
     },
     {
-      "nome": "status_code",
+      "nome": "updated_at",
+      "tipo": "datetime",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "DATAHORA",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "dd/mm/aaaa;hh:ii:ss",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "updated_by",
       "tipo": "varchar",
       "required": false,
       "pk": false,

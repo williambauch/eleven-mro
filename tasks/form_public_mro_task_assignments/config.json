@@ -16,6 +16,25 @@
   ],
   "campos": [
     {
+      "nome": "actual_qty_hours",
+      "tipo": "numeric",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "VALOR",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
       "nome": "assignment_id",
       "tipo": "int4",
       "required": true,
@@ -32,91 +51,6 @@
         "texto_transforma": "NADA",
         "read_only": true,
         "chave_primaria": true
-      }
-    },
-    {
-      "nome": "task_id",
-      "tipo": "int4",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "NUMEROEDT",
-        "html_largura": "9",
-        "tamanho_max": "9",
-        "val_minimo": "0",
-        "val_maximo": "0",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": true,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "resource_id",
-      "tipo": "int4",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "NUMEROEDT",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "planned_qty_hours",
-      "tipo": "numeric",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "DECIMAL",
-        "html_largura": "10",
-        "tamanho_max": "10",
-        "val_minimo": "0",
-        "val_maximo": "0",
-        "decimais": "2",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": true,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "role_id",
-      "tipo": "varchar",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
       }
     },
     {
@@ -158,45 +92,27 @@
       }
     },
     {
-      "nome": "updated_at",
-      "tipo": "datetime",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "DATAHORA",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "dd/mm/aaaa;hh:ii:ss",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "updated_by",
+      "nome": "display_tempo",
       "tipo": "varchar",
       "required": false,
       "pk": false,
       "ajuda": {
-        "tipo": "Tippy"
+        "tipo": "Pop-up"
       },
       "configuracao": {
         "html_tipo": "TEXT",
         "tipo_dado": "TEXTO",
-        "aceita_neg": "N",
+        "html_largura": "10",
+        "tamanho_min": "0",
+        "tamanho_max": "20",
         "obrigatorio": false,
-        "formato_data": "NADA",
         "texto_transforma": "NADA",
         "read_only": false,
         "chave_primaria": false
       }
     },
     {
-      "nome": "planned_skill_id",
+      "nome": "employee_id",
       "tipo": "int4",
       "required": false,
       "pk": false,
@@ -240,7 +156,51 @@
       }
     },
     {
-      "nome": "supervisor_id",
+      "nome": "label_projeto",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Pop-up"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "html_largura": "10",
+        "tamanho_min": "0",
+        "tamanho_max": "20",
+        "obrigatorio": false,
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "planned_qty_hours",
+      "tipo": "numeric",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "DECIMAL",
+        "html_largura": "10",
+        "tamanho_max": "10",
+        "val_minimo": "0",
+        "val_maximo": "0",
+        "decimais": "2",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": true,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "planned_skill_id",
       "tipo": "int4",
       "required": false,
       "pk": false,
@@ -250,6 +210,44 @@
       "configuracao": {
         "html_tipo": "TEXT",
         "tipo_dado": "NUMEROEDT",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "resource_id",
+      "tipo": "int4",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "NUMEROEDT",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "role_id",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",
@@ -269,44 +267,6 @@
       "configuracao": {
         "html_tipo": "TEXT",
         "tipo_dado": "NUMEROEDT",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "employee_id",
-      "tipo": "int4",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "NUMEROEDT",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "actual_qty_hours",
-      "tipo": "numeric",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "VALOR",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",
@@ -338,40 +298,80 @@
       }
     },
     {
-      "nome": "display_tempo",
-      "tipo": "varchar",
+      "nome": "supervisor_id",
+      "tipo": "int4",
       "required": false,
       "pk": false,
       "ajuda": {
-        "tipo": "Pop-up"
+        "tipo": "Tippy"
       },
       "configuracao": {
         "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
-        "html_largura": "10",
-        "tamanho_min": "0",
-        "tamanho_max": "20",
+        "tipo_dado": "NUMEROEDT",
+        "aceita_neg": "N",
         "obrigatorio": false,
+        "formato_data": "NADA",
         "texto_transforma": "NADA",
         "read_only": false,
         "chave_primaria": false
       }
     },
     {
-      "nome": "label_projeto",
+      "nome": "task_id",
+      "tipo": "int4",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "NUMEROEDT",
+        "html_largura": "9",
+        "tamanho_max": "9",
+        "val_minimo": "0",
+        "val_maximo": "0",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": true,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "updated_at",
+      "tipo": "datetime",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "DATAHORA",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "dd/mm/aaaa;hh:ii:ss",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "updated_by",
       "tipo": "varchar",
       "required": false,
       "pk": false,
       "ajuda": {
-        "tipo": "Pop-up"
+        "tipo": "Tippy"
       },
       "configuracao": {
         "html_tipo": "TEXT",
         "tipo_dado": "TEXTO",
-        "html_largura": "10",
-        "tamanho_min": "0",
-        "tamanho_max": "20",
+        "aceita_neg": "N",
         "obrigatorio": false,
+        "formato_data": "NADA",
         "texto_transforma": "NADA",
         "read_only": false,
         "chave_primaria": false

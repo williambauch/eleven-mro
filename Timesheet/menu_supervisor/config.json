@@ -4,7 +4,7 @@
   "nome_tabela": "___NM_APL_MEN___",
   "descricao": "TAB Supervisor Melhorada",
   "login": "william",
-  "data_alteracao": "2026-08-13 09:33",
+  "data_alteracao": "2026-08-31 19:31",
   "variaveis_globais": [
     "usr_is_inspector",
     "usr_login"

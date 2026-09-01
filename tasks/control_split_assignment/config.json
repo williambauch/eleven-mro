@@ -14,7 +14,7 @@
   ],
   "campos": [
     {
-      "nome": "task_info",
+      "nome": "assignment_id",
       "tipo": "varchar",
       "required": false,
       "pk": false,
@@ -22,20 +22,11 @@
         "tipo": "Pop-up"
       },
       "configuracao": {
-        "tipo_dado": "FORM_LABEL",
-        "obrigatorio": false,
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "skill_info",
-      "tipo": "varchar",
-      "required": false,
-      "pk": false,
-      "configuracao": {
-        "tipo_dado": "FORM_LABEL",
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "html_largura": "10",
+        "tamanho_min": "0",
+        "tamanho_max": "20",
         "obrigatorio": false,
         "texto_transforma": "NADA",
         "read_only": false,
@@ -84,7 +75,23 @@
       }
     },
     {
-      "nome": "status_info",
+      "nome": "hours_split",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy",
+        "texto": "Novas horas para cada atribuição (assignment) após a divisão (metade do original)"
+      },
+      "configuracao": {
+        "tipo_dado": "FORM_LABEL",
+        "obrigatorio": false,
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "info",
       "tipo": "varchar",
       "required": false,
       "pk": false,
@@ -104,23 +111,20 @@
       }
     },
     {
-      "nome": "hours_split",
+      "nome": "skill_info",
       "tipo": "varchar",
       "required": false,
       "pk": false,
-      "ajuda": {
-        "tipo": "Tippy",
-        "texto": "Novas horas para cada atribuição (assignment) após a divisão (metade do original)"
-      },
       "configuracao": {
         "tipo_dado": "FORM_LABEL",
         "obrigatorio": false,
+        "texto_transforma": "NADA",
         "read_only": false,
         "chave_primaria": false
       }
     },
     {
-      "nome": "assignment_id",
+      "nome": "status_info",
       "tipo": "varchar",
       "required": false,
       "pk": false,
@@ -129,7 +133,7 @@
       },
       "configuracao": {
         "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
+        "tipo_dado": "FORM_LABEL",
         "html_largura": "10",
         "tamanho_min": "0",
         "tamanho_max": "20",
@@ -156,7 +160,7 @@
       }
     },
     {
-      "nome": "info",
+      "nome": "task_info",
       "tipo": "varchar",
       "required": false,
       "pk": false,
@@ -164,11 +168,7 @@
         "tipo": "Pop-up"
       },
       "configuracao": {
-        "html_tipo": "TEXT",
         "tipo_dado": "FORM_LABEL",
-        "html_largura": "10",
-        "tamanho_min": "0",
-        "tamanho_max": "20",
         "obrigatorio": false,
         "texto_transforma": "NADA",
         "read_only": false,
