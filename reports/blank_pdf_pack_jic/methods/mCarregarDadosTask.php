@@ -89,7 +89,8 @@ function mCarregarDadosTask($var_task_id)
         );
 
         // MRO-125: barcode de 40/41 caracteres conforme regras do cliente
-        $data['barcode'] = mMontarBarcode($data);
+        // Funcao da biblioteca interna barcodeJIC busca os dados pelo task_id
+        $data['barcode'] = fn_montar_barcode($var_task_id);
 
         // Recursos (skills)
         $var_sql_res = "SELECT COALESCE(string_agg(resource_code || ' -- ' ||
