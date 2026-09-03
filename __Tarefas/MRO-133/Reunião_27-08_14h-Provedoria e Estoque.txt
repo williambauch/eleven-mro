@@ -2,40 +2,93 @@
 
 Ajustes Reunião : Provedoria & Estoque 27/08 - Leonel e Paulo e Clodoaldo e Gabriela (Rodrigo)
 
+
+***************
+apenas registrando reunião complementar de apresentação desse FLUXO.
+
+Resumo da Reunião de Teste UAT – Fluxo Provedoria
+Data: 02/09/2026
+Horário: 14h
+Participantes: Danilo e Loonel
+
+Foi realizado o teste do fluxo de JIC com materiais bloqueantes, contemplando a passagem pela Provedoria e a criação de atribuição para o mecânico (supervisor).
+
+Neste primeiro momento, o fluxo apresentou resultado satisfatório, sendo aprovado. Fica pendente a realização de testes adicionais pela DIGEX para a validação completa do processo.
+
+*************************
+
 ------
 Leonel, vou continuar essa implementação com esse fluxo. OK?
 
+REGRA: é o PROGRAMADOR que libera as JICS, planejador só cria os projetos, sobe as JICS e 1° emprenho de ferrmantas e materiais
 
 01) ### Fluxo de Liberação de Tarefas
 
 Ficou definido o seguinte fluxo para a liberação de tarefas, envolvendo Planejamento, Provedoria e Manutenção:
 
-A. PROGRAMADOR 
 
-REGRA: é o PROGRAMADOR que libera as JICS, planejador só cria os projetos, sobe as JICS e 1° emprenho de ferrmantas e materiais
 
-* O planejador clica em Liberar.
-* A tarefa é identificada com a origem PLANEJADOR (PROGRAMADOR).
-
-B. Verificação de material bloqueante
-
-O sistema verifica se a tarefa possui material bloqueante (`is_blocking_task = true`).
-
-Se SIM:
-
-* O status da tarefa passa para PENDING_PROVIDER.
-* A tarefa entra na fila da Provedoria.
-* Não são criados assignments (atribuição mecânicos) neste momento.
-* Enquanto estiver com status PENDING_PROVIDER, a Provedoria poderá:
-
-  * Liberar parcialmente (RELEASE PARCIAL (CRIAR STATUS)): cria os assignments (atribuição mecânicos) de todas SKILLs DA JIC.
-  * Liberar totalmente (RELEASED): altera o status para RELEASED e cria os assignments (atribuição mecânicos) de todas SKILLs.
+"Regra Mestra de Liberação" (PROGRAMADOR)
+* O PROGRAMADOR clica em "Liberar Execução" .
+* A tarefa é identificada com a origem PROGRAMADOR. 
+* Verificação de material bloqueante. O sistema verifica se a tarefa possui material bloqueante (`is_blocking_task = true`) e verifica também se tem material pendente de separação pela provedoria.
 
 Se NÃO:
 
 * O status da tarefa passa diretamente para RELEASED.
 * O sistema cria os assignments automaticamente e todas SKILLs DA JIC.
 
+Se SIM:
+
+* O status da tarefa passa para PENDING_PROVIDER.
+* A tarefa entra na fila da Provedoria.
+* Não são criados assignments (atribuição mecânicos) neste momento.
+
+* Enquanto estiver com status PENDING_PROVIDER, a Provedoria poderá:
+
+  A) Bipar todos os materiais e liberar totalmente: altera o status da JIC para RELEASED e cria os assignments (atribuições dos mecânicos) para todas as SKILLs da JIC.
+
+  B) Liberar parcialmente: Quando a JIC fica com o status RELEASE_PARTIAL, são criados os assignments (atribuições dos mecânicos) para todas as SKILLs da JIC. 
+
+A liberação parcial tem dois objetivos:
+- Objetivo 01 – Adiantar o trabalho da mecânica: A provedoria pode liberar parcialmente os materiais, permitindo que a mecânica inicie o trabalho enquanto a separação dos materiais restantes continua. Quando toda a separação for concluída, é realizado o RELEASED, que representa a liberação completa da JIC. Nesse cenário, não houve falta ou divergência de materiais. IMPORTANTE: o ícone da caixa ("Blocked Material") permanece VERDE e provider_pack_status = 'PARTIAL_OK'.
+
+- Objetivo 02 – Divergência ou falta de material
+
+Durante a separação dos materiais, caso seja identificada alguma divergência ou falta de material, a provedoria deve:
+
+Separar os materiais disponíveis e finalizar o pacote parcial no Bip de Saída, acionando o botão "Finalizar Parcial (divergência / falta material)".
+
+O sistema registra provider_pack_status = PARTIAL_DIVERGENCE e acende o ícone da caixa ("Blocked Material") em VERMELHO como aviso para PROGRAMACAO.
+O status da JIC não é alterado neste momento — ela permanece em PENDING_PROVIDER ou RELEASE_PARTIAL e continua visível na fila da grid da provedoria.
+
+Encaminhar a JIC para a Programação pela grid (grid_provedoria_release), clicando no botão "Enviar para Programação" (estado state_divergence do btn_barra_liberacao):
+
+Se houver material já bipado e separado, o sistema cria os assignments (fn_criar_assignments_por_skill) e registra no histórico a ação RELEASE_PARTIAL (liberação parcial momentânea, com X de Y materiais separados). Se nada foi separado, não cria assignments (não há o que liberar).
+• O status da JIC muda para DIVERGENCE_PROVIDER.
+• O provider_pack_status permanece PARTIAL_DIVERGENCE.
+•  Registra no histórico a ação TO_DIVERGENCE_PROVIDER ("Enviada para programação: X de Y materiais separados").
+
+A JIC fica na fila da provedoria para acompanhamento — a partir daqui, não é permitido realizar as ações RELEASED ou RELEASE_PARTIAL enquanto estiver com status DIVERGENCE_PROVIDER.
+
+Recebimento pela Programação: o programador vê a JIC com o status DIVERGENCE_PROVIDER e o ícone da caixa VERMELHO. Ele deve editar/atualizar os materiais pendentes para corrigir a divergência ou falta de material.
+
+Conferência manual do material: após corrigir os materiais, o programador clica manualmente no ícone da caixa ("Blocked Material"), garantindo que ela fique VERDE (is_blocked_material = false).
+
+Regra Mestra de Liberação: com a caixa verde, o programador aplica novamente a "Regra Mestra de Liberação" (btn_liberar_para_execucao):
+
+Se ainda existir material bloqueante: a JIC retorna para a provedoria com o status PENDING_PROVIDER (ou RELEASE_PARTIAL, se já possuía assignments) e provider_pack_status = PROVIDER_CONTINUE, para que a provedoria continue o processo de separação no Bip de Saída.
+
+Se não existir mais material bloqueante: a JIC passa para RELEASED, com provider_pack_status = RESOLVED_BY_PROG, liberando a execução para a mecânica.
+
+IMPORTANTE: enquanto a JIC estiver com status DIVERGENCE_PROVIDER, não é permitido realizar as ações RELEASED ou RELEASE_PARTIAL — somente a Programação pode destravar via edição dos materiais e execução da Regra Mestra de Liberação.
+
+
+
+Na separação (Terinal bip de saída), a provedoria agora escolhe como finalizar o pacote:
+- Finalizar Separação (Pacote Completo) — quando 100% dos materiais foram bipados.
+- Finalizar Parcial (adiantar p/ mecânica) — Objetivo 01: libera o que já foi separado e continua depois (caixa fica VERDE).
+- Finalizar Parcial (divergência / falta material) — Objetivo 02: registra a divergência (caixa fica VERMELHA) e a JIC muda para o status DIVERGENCE_PROVIDER, aguardando a programação.
 
 OBS: solicitação do Danilo referente a **acender o ícone da caixa vermelha "Blocked Material"** QUANDO HOUVER RELEASE PARCIAL
 
@@ -103,3 +156,8 @@ Provedoria (grid Almoxarifado) — só vê PENDING_PROVIDER e is_blocked_materia
   ├─ Bip de Saída: separa materiais (committed_qty >= planned_qty)
   ├─ FINALIZAR: exige 100% separado
   └─ Liberar (origem PROVEDORIA) → RELEASED + is_blocked_material = false
+
+
+
+- desatualizado Objetivo 02 – Divergência ou falta de material: Durante a separação dos materiais, caso seja identificada alguma divergência ou falta de material, a provedoria deve separar os materiais disponíveis e realizar a liberação parcial (RELEASE_PARTIAL). Em seguida, a JIC deve ser encaminhada para a Programação, alterando seu status para DIVERGENCE_PROVIDER. Ao receber a JIC, o programador deve atualizar os materiais pendentes. Nesse processo, a alteração do status de PENDING_PROVIDER/RELEASE_PARTIAL para DIVERGENCE_PROVIDER deve alterar o ícone da caixa ("Blocked Material") de VERDE para VERMELHO. Uma JIC com status DIVERGENCE_PROVIDER pode ser editada pelo programador para realizar a correção ou alteração dos materiais. Após a alteração, o programador deve clicar manualmente no ícone da caixa ("Blocked Material"), garantindo que ela fique VERDE. Em seguida, deve ser aplicada novamente a "Regra Mestra de Liberação": caso não exista mais nenhum material bloqueante, a JIC poderá retornar para RELEASED; caso ainda exista material bloqueante, a JIC deverá retornar para PENDING_PROVIDER, com o campo provider_pack_status = PROVIDER_CONTINUE, para que a provedoria continue o processo de separação. IMPORTANTE: enquanto a JIC estiver com status DIVERGENCE_PROVIDER, não é permitido realizar as ações RELEASED ou RELEASE_PARTIAL.
+

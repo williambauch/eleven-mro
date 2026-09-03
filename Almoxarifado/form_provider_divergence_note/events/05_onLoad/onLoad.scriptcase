@@ -1,0 +1,24 @@
+<?php
+
+// ====================================================================
+// onScriptInit do form_provider_divergence_note
+// Exibe o contexto da JIC (task_code / task_name) no cabecalho do form
+// para a provedoria saber qual JIC esta registrando a nota de divergencia.
+// ====================================================================
+
+$var_task_id = (int)[task_id];
+
+if ($var_task_id > 0) {
+    // Busca os dados da task para exibir no titulo
+    sc_lookup(rs_ctx, "SELECT task_code, task_name, status_code
+                       FROM mro_tasks WHERE task_id = " . $var_task_id);
+
+    if (!empty({rs_ctx})) {
+        $var_ctx_task_code = {rs_ctx[0][0]};
+        $var_ctx_task_name = {rs_ctx[0][1]};
+        $var_ctx_status    = {rs_ctx[0][2]};
+
+        // Atualiza o label do titulo via metodo (se houver campo visual)
+        {lbl_titulo} = "JIC $var_ctx_task_code - " . $var_ctx_task_name;
+    }
+}

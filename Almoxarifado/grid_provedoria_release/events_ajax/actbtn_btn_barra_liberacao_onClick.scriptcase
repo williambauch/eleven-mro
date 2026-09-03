@@ -1,3 +1,116 @@
 <?php
 
-echo "codigo aqui";
+// ====================================================================
+// MRO-133: Liberação da JIC pela Provedoria (TOTAL ou PARCIAL)
+// Botão AJAX da barra de ação por linha com 2 estados:
+//   state_released -> Liberação Completa (RELEASED + desmarca material)
+//   state_partial  -> Liberação Parcial  (RELEASE_PARTIAL + cria assignments,
+//                    mantém is_blocked_material = true)
+//
+// O estado do botão é definido no onRecord conforme o status da JIC:
+//   - PENDING_PROVIDER -> state_released (Liberação Completa)
+//   - RELEASE_PARTIAL  -> state_partial  (Liberação Parcial / complemento)
+//
+// Após liberar: desabilita o botão da linha (evita re-clique) e atualiza a grid.
+// ====================================================================
+
+// 1. Recupera o estado atual do botão no momento do clique
+$var_estado = sc_actionbar_clicked_state();
+
+$var_task_id = (int){task_id};
+
+if ($var_task_id <= 0) {
+    sc_ajax_message("Parâmetros inválidos para a liberação.");
+    return;
+}
+
+// MRO-133: state_divergence = ENVIAR PARA PROGRAMAÇÃO (Obj 02)
+// A JIC saiu da fila normal (PARTIAL_DIVERGENCE) e a provedoria decide
+// encaminhar para a programação: cria assignments se houve material
+// separado, muda status para DIVERGENCE_PROVIDER e registra a auditoria.
+if ($var_estado == 'state_divergence' || {provider_pack_status} == 'PARTIAL_DIVERGENCE' || {status_code} == 'DIVERGENCE_PROVIDER') {
+    // Trava: se já está DIVERGENCE_PROVIDER (já enviada), não re-envia
+    if ({status_code} == 'DIVERGENCE_PROVIDER') {
+        sc_ajax_message("JIC já está em DIVERGENCE_PROVIDER - aguardando a programação corrigir os materiais.");
+        return;
+    }
+
+    // 1. Conta os materiais separados (bipados) para decidir se cria assignments
+    sc_lookup(rs_sep, "SELECT COUNT(*)
+                       FROM mro_task_materials tm
+                       JOIN mro_materials m ON m.material_id = tm.material_id
+                       WHERE tm.task_id = $var_task_id
+                         AND tm.is_applied IS NOT TRUE
+                         AND (m.is_blocking_task IS TRUE OR m.is_blocking_task IS NULL)
+                         AND COALESCE(tm.committed_qty, 0) >= tm.planned_qty
+                         AND tm.separated_at IS NOT NULL");
+
+    $var_qtd_sep  = !empty({rs_sep}) ? (int){rs_sep[0][0]} : 0;
+
+    sc_lookup(rs_tot, "SELECT COUNT(*)
+                       FROM mro_task_materials tm
+                       JOIN mro_materials m ON m.material_id = tm.material_id
+                       WHERE tm.task_id = $var_task_id
+                         AND tm.is_applied IS NOT TRUE
+                         AND (m.is_blocking_task IS TRUE OR m.is_blocking_task IS NULL)
+                         AND COALESCE(tm.committed_qty, 0) >= tm.planned_qty");
+
+    $var_qtd_tot  = !empty({rs_tot}) ? (int){rs_tot[0][0]} : 0;
+
+    // 2. Se houve material separado, cria assignments + registra o RELEASE_PARTIAL momentâneo
+    if ($var_qtd_sep > 0) {
+        fn_criar_assignments_por_skill($var_task_id, (int){project_id});
+        sc_exec_sql("INSERT INTO mro_task_history (task_id, action_taken, user_login, remarks)
+                     VALUES ($var_task_id, 'RELEASE_PARTIAL', '[usr_login]',
+                             'Liberacao parcial (momentanea) antes do envio para a programacao: $var_qtd_sep de $var_qtd_tot materiais separados - assignments criados')");
+    }
+
+    // 3. Muda o status para DIVERGENCE_PROVIDER
+    sc_exec_sql("UPDATE mro_tasks
+                 SET status_code = 'DIVERGENCE_PROVIDER'
+                 WHERE task_id = $var_task_id");
+
+    // 4. Auditoria do envio (sempre)
+    sc_exec_sql("INSERT INTO mro_task_history (task_id, action_taken, user_login, remarks)
+                 VALUES ($var_task_id, 'TO_DIVERGENCE_PROVIDER', '[usr_login]',
+                         'Enviada para programacao: $var_qtd_sep de $var_qtd_tot materiais separados - aguardando correcao dos materiais')");
+
+    sc_log_add("provedoria_divergencia", "JIC task $var_task_id enviada para programacao (DIVERGENCE_PROVIDER) por [usr_login]");
+
+    sc_ajax_message("JIC enviada para a programação (DIVERGENCE_PROVIDER). Aguardando correção dos materiais pela programação.", "Divergência de Material");
+    sc_ajax_refresh();
+    return;
+}
+
+// 2. Decide o tipo de liberação conforme o estado clicado
+if ($var_estado == 'state_partial') {
+    // LIBERAÇÃO PARCIAL: cria assignments, mas JIC continua aguardando material
+    fn_liberar_task_para_execucao($var_task_id, (int){project_id}, {status_code}, {is_blocked_predecessor}, 'PROVEDORIA', 'PARCIAL');
+    $var_msg_ok = "Liberação parcial realizada: assignments criados, JIC aguardando material restante.";
+} else {
+    // MRO-133: trava real — LIBERAÇÃO COMPLETA exige 100% dos materiais separados
+    sc_lookup(rs_pend, "SELECT COUNT(*)
+                        FROM mro_task_materials tm
+                        JOIN mro_materials m ON m.material_id = tm.material_id
+                        WHERE tm.task_id = $var_task_id
+                          AND tm.is_applied IS NOT TRUE
+                          AND (m.is_blocking_task IS TRUE OR m.is_blocking_task IS NULL)
+                          AND COALESCE(tm.committed_qty, 0) >= tm.planned_qty
+                          AND tm.separated_at IS NULL");
+
+    $var_pendentes = !empty({rs_pend}) ? (int){rs_pend[0][0]} : 0;
+
+    if ($var_pendentes > 0) {
+        sc_ajax_message("Ainda existem $var_pendentes material(is) pendente(s) de separação. Separe todos os materiais no Bip de Saída antes de liberar a JIC.", "Separação Incompleta");
+        return;
+    }
+
+    // LIBERAÇÃO COMPLETA: RELEASED + desmarca material
+    fn_liberar_task_para_execucao($var_task_id, (int){project_id}, {status_code}, {is_blocked_predecessor}, 'PROVEDORIA', 'TOTAL');
+    $var_msg_ok = "Liberação completa realizada: JIC liberada para o hangar.";
+}
+
+// 3. Feedback visual: desabilita o botão da linha (já liberada) e atualiza a grid
+sc_actionbar_disable("btn_barra_liberacao");
+sc_ajax_refresh();
+sc_ajax_message($var_msg_ok, "Liberação");

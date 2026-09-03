@@ -1,0 +1,14 @@
+<?php
+// ============================================================
+// BOTÃO DE BARRA DE AÇÃO: btn_divergence_note
+// ============================================================
+// Tipo    : LINK
+// Label   : Nota
+// Ícone   : fas fa-comment
+// Display : btn
+// Formato : icon_text
+// Estados:
+//   - state1 | label="Nota" | fas fa-comment | visual=purple
+//
+// ── LIGAÇÃO ──────────────────────────────────────────
+// ============================================================

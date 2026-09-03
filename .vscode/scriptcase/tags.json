@@ -48,6 +48,14 @@
       "form_public_mro_task_assignments",
       "form_public_mro_task_assignments_planned",
       "grid_painel_coordenador"
+    ],
+    "MRO-133": [
+      "blank_mro_provedoria_bip",
+      "form_provider_divergence_note",
+      "form_public_mro_tasks",
+      "grid_provedoria_release",
+      "grid_public_mro_task_materials",
+      "grid_public_mro_tasks"
     ]
   },
   "shortcuts": {

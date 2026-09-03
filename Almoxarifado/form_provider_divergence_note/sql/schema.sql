@@ -1,0 +1,1 @@
+SELECT * FROM "public".mro_tasks WHERE task_id = [task_id]

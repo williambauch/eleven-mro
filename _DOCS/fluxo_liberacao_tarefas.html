@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Fluxo de Liberação de Tarefas - MRO System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Roboto', Tahoma, Arial, sans-serif;
+            background: #eef1f5;
+            margin: 0;
+            padding: 24px;
+            color: #1f2d3d;
+            line-height: 1.65;
+            font-size: 14.5px;
+        }
+
+        /* ===== PÁGINA (folha) ===== */
+        .page {
+            max-width: 960px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.10);
+            padding: 42px 52px 56px 52px;
+        }
+
+        /* ===== CABEÇALHO DO DOCUMENTO ===== */
+        .doc-header {
+            border-bottom: 3px solid #1565c0;
+            padding-bottom: 16px;
+            margin-bottom: 8px;
+        }
+        .doc-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0d3b6e;
+            margin: 0 0 4px 0;
+        }
+        .doc-subtitle {
+            font-size: 13.5px;
+            color: #5a6b7d;
+            margin: 0;
+        }
+        .doc-meta {
+            display: flex;
+            gap: 24px;
+            font-size: 12.5px;
+            color: #7a8a9b;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .doc-meta b { color: #41536a; }
+
+        /* ===== TÍTULOS DE SEÇÃO ===== */
+        h2.section {
+            font-size: 18px;
+            color: #0d3b6e;
+            border-left: 5px solid #1565c0;
+            padding-left: 12px;
+            margin: 34px 0 12px 0;
+        }
+        h3.sub {
+            font-size: 15.5px;
+            color: #1f2d3d;
+            margin: 22px 0 8px 0;
+        }
+
+        p { margin: 8px 0; text-align: justify; }
+        ul, ol { margin: 8px 0 8px 4px; padding-left: 26px; }
+        li { margin-bottom: 5px; }
+
+        code {
+            background: #f0f4f8;
+            border: 1px solid #d9e2ec;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 12.5px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            color: #0b4f8a;
+        }
+
+        /* ===== CAIXAS DE DESTAQUE ===== */
+        .note {
+            background: #f0f7ff;
+            border: 1px solid #b8d6f5;
+            border-left: 5px solid #1565c0;
+            border-radius: 5px;
+            padding: 12px 16px;
+            margin: 14px 0;
+            font-size: 13.5px;
+        }
+        .note.warn {
+            background: #fff8e6;
+            border-color: #eed38a;
+            border-left-color: #e0a800;
+        }
+        .note.danger {
+            background: #fdf0ef;
+            border-color: #efc0bc;
+            border-left-color: #c62828;
+        }
+        .note.green {
+            background: #eef9ef;
+            border-color: #bfe3c3;
+            border-left-color: #2e7d32;
+        }
+
+        /* ===== BADGES DE STATUS ===== */
+        .badge {
+            display: inline-block;
+            padding: 1px 9px;
+            border-radius: 11px;
+            font-size: 11.5px;
+            font-weight: 700;
+            font-family: 'Consolas', 'Courier New', monospace;
+            letter-spacing: 0.2px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .b-green  { background: #e8f5e9; color: #1e6b2e; border: 1px solid #2e7d32; }
+        .b-orange { background: #fff3e0; color: #b84e00; border: 1px solid #e65100; }
+        .b-red    { background: #fce4ec; color: #a51e2e; border: 1px solid #c62828; }
+        .b-yellow { background: #fff8e1; color: #8a6d00; border: 1px solid #f9a825; }
+        .b-blue   { background: #e3f2fd; color: #0d4f94; border: 1px solid #1565c0; }
+        .b-gray   { background: #f1f3f5; color: #4a5568; border: 1px solid #9aa5b1; }
+
+        /* ===== TABELAS ===== */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #d9e2ec;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: #f0f4f8;
+            color: #0d3b6e;
+            font-weight: 700;
+        }
+        tr:nth-child(even) td { background: #fafcfe; }
+
+        /* ===== DIAGRAMAS ===== */
+        .diagram-wrap {
+            background: #fafbfc;
+            border: 1px solid #d9e2ec;
+            border-radius: 6px;
+            padding: 18px;
+            margin: 16px 0;
+            overflow-x: auto;
+        }
+        .diagram-wrap .caption {
+            font-size: 12px;
+            color: #7a8a9b;
+            text-align: center;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        .mermaid { display: flex; justify-content: center; }
+        .mermaid svg { max-width: 100% !important; height: auto; }
+
+        /* ===== ZOOM DA FIGURA 5 (Objetivo 02) ===== */
+        .diagram-zoom {
+            position: relative;
+            padding: 0;
+            overflow: hidden;
+        }
+        .diagram-zoom .zoom-body {
+            height: 350px;            /* altura definida pelo usuário */
+            overflow: auto;
+            padding: 18px;
+            display: block;
+        }
+        .diagram-zoom .zoom-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-bottom: 1px solid #d9e2ec;
+            background: #f0f4f8;
+            font-size: 12.5px;
+        }
+        .diagram-zoom .zoom-toolbar button {
+            border: 1px solid #cbd5e0;
+            background: #ffffff;
+            color: #2d3748;
+            border-radius: 4px;
+            padding: 3px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .diagram-zoom .zoom-toolbar button:hover { background: #e2e8f0; }
+        .diagram-zoom .zoom-toolbar .zlabel {
+            font-weight: 700;
+            color: #4a5568;
+            min-width: 44px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Sobrescreve o CSS global do mermaid dentro da Figura 5:
+           max-width:none libera o SVG; o width/height real e definido via JS
+           (style inline = viewBox * zoom), sem !important para nao competir. */
+        .diagram-zoom .mermaid {
+            display: block;
+        }
+        .diagram-zoom .mermaid svg {
+            max-width: none !important;
+            display: block;
+        }
+
+        /* ===== RODAPÉ ===== */
+        .doc-footer {
+            margin-top: 40px;
+            border-top: 1px solid #d9e2ec;
+            padding-top: 12px;
+            font-size: 12px;
+            color: #8a97a5;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- ==================== CABEÇALHO ==================== -->
+    <div class="doc-header">
+        <h1 class="doc-title">Fluxo de Liberação de Tarefas</h1>
+        <p class="doc-subtitle">Provedoria &amp; Estoque — Regra Mestra de Liberação, Separação de Materiais e Tratamento de Divergências</p>
+        <div class="doc-meta">
+            <span><b>Reunião:</b> 27/08/2026</span>
+            <span><b>Participantes:</b> Leonel, Paulo, Clodoaldo, Gabriela (Rodrigo)</span>
+            <span><b>Documento:</b> MRO-133</span>
+            <span><b>Status:</b> Implementado</span>
+        </div>
+    </div>
+
+    <!-- ==================== 1. INTRODUÇÃO ==================== -->
+    <h2 class="section">1. Introdução</h2>
+    <p>
+        Este documento descreve o fluxo de liberação de tarefas (JICs) no MRO System, envolvendo
+        as áreas de <b>Planejamento</b>, <b>Programação</b>, <b>Provedoria</b> e <b>Manutenção</b>.
+        O objetivo é padronizar como uma JIC é liberada para execução, considerando a verificação
+        de materiais bloqueantes, a separação física dos materiais pela provedoria e o tratamento
+        de divergências ou faltas de material.
+    </p>
+
+    <div class="note">
+        <b>Regra geral:</b> é o <b>PROGRAMADOR</b> quem libera as JICs. O planejador é responsável
+        por criar os projetos, subir as JICs e o 1º empenho de ferramentas e materiais.
+    </div>
+
+    <div class="note">
+        <b>Campo de controle — <code>provider_pack_status</code>:</b> o sistema mantém, em cada JIC,
+        um campo chamado <code>provider_pack_status</code> que registra o <b>andamento do pacote
+        da provedoria</b>. Ele indica se a JIC está aguardando separação (<code>PENDING</code>),
+        sendo bipada (<code>IN_PROGRESS</code>), liberada parcialmente sem divergência
+        (<code>PARTIAL_OK</code>), com divergência (<code>PARTIAL_DIVERGENCE</code>), com pacote
+        completo (<code>COMPLETED</code>), devolvida para continuar a separação
+        (<code>PROVIDER_CONTINUE</code>) ou resolvida pela programação (<code>RESOLVED_BY_PROG</code>).
+        Esse campo é o que permite rastrear e decidir o comportamento das telas ao longo do fluxo.
+    </div>
+
+    <div class="note warn">
+        <b>O papel da caixa "Blocked Material" (<i class="fa-solid fa-box-open"></i>):</b> a caixa
+        funciona como um <b>alerta para a programação</b>. Quando acesa
+        (<b style="color:#c62828;">VERMELHA</b>), sinaliza que há uma pendência de material
+        (divergência, falta ou bloqueio). Quando apagada (<b style="color:#2e7d32;">VERDE</b>),
+        indica que não há pendência registrada. <b>Importante:</b> a caixa pode ser alternada
+        <b>manualmente pela programação</b> (ícone <code>btn_mat</code> na Lista de Tarefas) — é
+        um alerta operacional, não uma trava do sistema.
+    </div>
+
+    <!-- ==================== 2. REGRA MESTRA ==================== -->
+    <h2 class="section">2. Regra Mestra de Liberação (PROGRAMADOR)</h2>
+    <ol>
+        <li>O <b>PROGRAMADOR</b> clica em <b>"Liberar Execução"</b> (<code>btn_liberar_para_execucao</code> = botão amarelo "Liberar Execução" na tela <b>Lista de Tarefas</b> — <code>grid_public_mro_tasks</code>).</li>
+        <li>A tarefa é identificada com a origem <b>PROGRAMADOR</b>.</li>
+        <li>
+            O sistema verifica se a tarefa possui <b>material bloqueante</b>
+            (<code>is_blocking_task = true</code>) e se há material pendente de separação pela provedoria.
+        </li>
+    </ol>
+
+    <h3 class="sub">2.1 Se NÃO houver material bloqueante</h3>
+    <ul>
+        <li>O status da tarefa passa diretamente para <span class="badge b-green">RELEASED</span>.</li>
+        <li>O sistema cria as <b>atribuições (assignments)</b> automaticamente para <b>todas as SKILLs</b> da JIC.</li>
+    </ul>
+
+    <h3 class="sub">2.2 Se SIM, houver material bloqueante</h3>
+    <ul>
+        <li>O status da tarefa passa para <span class="badge b-orange">PENDING_PROVIDER</span>.</li>
+        <li>A tarefa entra na <b>fila da Provedoria</b>.</li>
+        <li><b>Não</b> são criadas atribuições (assignments) neste momento.</li>
+    </ul>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart LR
+    A(("PROGRAMADOR<br/>Liberar Execução")) --> B{"JIC tem material<br/>bloqueante?"}
+    B -- "Não" --> R1[RELEASED<br/>+ assignments de todas SKILLs]
+    B -- "Sim" --> PP[PENDING_PROVIDER<br/>fila da provedoria<br/>SEM assignments]
+    style A fill:#e3f2fd,stroke:#1565c0
+    style B fill:#fff8e1,stroke:#f9a825
+    style R1 fill:#e8f5e9,stroke:#2e7d32
+    style PP fill:#fff3e0,stroke:#e65100
+        </div>
+        <div class="caption">Figura 1 — Regra Mestra de Liberação (Programação)</div>
+    </div>
+
+    <!-- ==================== 3. PROVEDORIA ==================== -->
+    <h2 class="section">3. Provedoria — Fila e Separação</h2>
+    <p>
+        Enquanto a JIC estiver com status <span class="badge b-orange">PENDING_PROVIDER</span>,
+        a Provedoria realiza a separação física dos materiais através do
+        <b>Bip de Saída</b> — tela <b>Logística e Ferramentaria &gt; Provedoria - Bip de Saída (Separação de Materiais)</b>
+        (<code>blank_mro_provedoria_bip</code>). Ao final, a provedoria pode:
+    </p>
+
+    <table>
+        <tr>
+            <th style="width:140px;">Opção</th>
+            <th>O que acontece</th>
+        </tr>
+        <tr>
+            <td><b>A) Liberar totalmente</b></td>
+            <td>
+                JIC fica <span class="badge b-green">RELEASED</span> — cria as atribuições (assignments)
+                (atribuições dos mecânicos) para todas as SKILLs da JIC.
+            </td>
+        </tr>
+        <tr>
+            <td><b>B) Liberar parcialmente</b></td>
+            <td>
+                JIC fica <span class="badge b-orange">RELEASE_PARTIAL</span> — cria as atribuições (assignments)
+                para todas as SKILLs da JIC. A liberação parcial possui dois objetivos (seção 5).
+            </td>
+        </tr>
+    </table>
+
+    <p>
+        Na separação (Bip de Saída), a provedoria escolhe <b>como finalizar o pacote</b>:
+    </p>
+    <ul>
+        <li>
+            <b>Finalizar Separação (Pacote Completo)</b> — quando <b>100% dos materiais</b> foram bipados.
+        </li>
+        <li>
+            <b>Finalizar Parcial (adiantar p/ mecânica)</b> — <b>Objetivo 01</b>: libera o que já foi
+            separado e continua depois (caixa fica <b style="color:#2e7d32;">VERDE</b>).
+        </li>
+        <li>
+            <b>Finalizar Parcial (divergência / falta material)</b> — <b>Objetivo 02</b>: registra a
+            divergência (caixa fica <b style="color:#c62828;">VERMELHA</b>) sem alterar o status da JIC.
+            Em seguida, a provedoria <b>envia a JIC pela grid</b> ("Enviar para Programação") e ela muda
+            para o status <span class="badge b-red">DIVERGENCE_PROVIDER</span>, aguardando a programação.
+        </li>
+    </ul>
+
+    <div class="note">
+        <b>Consulta rápida de materiais:</b> na grid da provedoria (tela
+        <b>"Provedoria Monitoramento Liberação"</b> — <code>grid_provedoria_release</code>), o campo
+        <b>"Pack Status"</b> (<code>provider_pack_status</code>) é um <b>link</b>. Ao clicar, abre um
+        <b>modal de consulta</b> com a lista de materiais da JIC (<code>grid_public_mro_task_materials</code>),
+        permitindo visualizar o que já foi bipado/separado — <b>somente leitura</b>, sem edição.
+    </div>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart LR
+    PP[PENDING_PROVIDER] --> BIP(["Bip de Saída<br/>separa materiais"])
+    BIP --> DEC{"Provedoria<br/>decide"}
+    DEC -- "A) Total (100% bipado)" --> R1[RELEASED<br/>+ assignments]
+    DEC -- "B) Parcial" --> OBJ{"Qual objetivo?"}
+    OBJ -- "Obj 01<br/>adiantar mecânica" --> O1[RELEASE_PARTIAL<br/>caixa VERDE]
+    OBJ -- "Obj 02<br/>divergência" --> O2[PARTIAL_DIVERGENCE<br/>caixa VERMELHA]
+    style PP fill:#fff3e0,stroke:#e65100
+    style BIP fill:#e3f2fd,stroke:#1565c0
+    style DEC fill:#fff8e1,stroke:#f9a825
+    style R1 fill:#e8f5e9,stroke:#2e7d32
+    style OBJ fill:#fff8e1,stroke:#f9a825
+    style O1 fill:#e8f5e9,stroke:#2e7d32
+    style O2 fill:#fce4ec,stroke:#c62828
+        </div>
+        <div class="caption">Figura 2 — Decisão da Provedoria na fila de liberação</div>
+    </div>
+
+    <!-- ==================== 4. PREDECESSORA BLOQUEADA ==================== -->
+    <h2 class="section">4. Predecessora Bloqueada</h2>
+    <p>
+        Além do bloqueio por material, uma JIC pode estar <b>bloqueada por tarefa predecessora</b>
+        (<i class="fa-solid fa-ban" style="color:#c62828;"></i>):
+        quando uma tarefa anterior (<code>is_blocked_predecessor</code> automático) ainda não foi
+        concluída, ou quando o planejador/programador aplicou um <b>bloqueio manual</b>
+        (<code>is_predecessor_manual</code>). Nesse cenário, a JIC <b>não pode ser liberada</b>.
+    </p>
+
+    <table>
+        <tr>
+            <th style="width:200px;">Tipo de bloqueio</th>
+            <th>Origem</th>
+            <th>Efeito</th>
+        </tr>
+        <tr>
+            <td><b>Automático</b> <i class="fa-solid fa-ban" style="color:#c62828;"></i> (<code>is_blocked_predecessor</code>)</td>
+            <td>Existe tarefa anterior não concluída</td>
+            <td>Liberação <b>TOTAL</b> e <b>PARCIAL</b> impedidas</td>
+        </tr>
+        <tr>
+            <td><b>Manual</b> <i class="fa-solid fa-ban" style="color:#f9a825;"></i> (<code>is_predecessor_manual</code>)</td>
+            <td>Planejador bloqueou manualmente</td>
+            <td>Liberação <b>TOTAL</b> e <b>PARCIAL</b> impedidas</td>
+        </tr>
+    </table>
+
+    <div class="note warn">
+        <b>Como o sistema aplica:</b> na tela <b>"Provedoria Monitoramento Liberação"</b>
+        (<code>grid_provedoria_release</code>), quando a JIC possui predecessora bloqueada
+        (<i class="fa-solid fa-ban" style="color:#c62828;"></i> automática ou
+        <i class="fa-solid fa-ban" style="color:#f9a825;"></i> manual),
+        o botão de liberação (<code>btn_barra_liberacao</code>) fica <b>oculto</b>
+        (<code>sc_actionbar_hide</code>). Além da trava visual, o servidor
+        (<code>fn_liberar_task_para_execucao</code>) <b>bloqueia</b> a liberação com mensagem
+        de erro — valendo para TOTAL e PARCIAL, independente da origem.
+    </div>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart LR
+    PEND[PENDING_PROVIDER / RELEASE_PARTIAL<br/>JIC na fila da provedoria] --> PRED{Predecessora<br/>bloqueada?}
+    PRED -- "Sim (manual ou automática)" --> BLOQ[Botão de liberação DESABILITADO<br/>sc_actionbar_disable<br/>+ servidor bloqueia]
+    PRED -- "Não" --> LIB[Liberação TOTAL ou PARCIAL<br/>permitida]
+    style PEND fill:#fff3e0,stroke:#e65100
+    style PRED fill:#fff8e1,stroke:#f9a825
+    style BLOQ fill:#fce4ec,stroke:#c62828
+    style LIB fill:#e8f5e9,stroke:#2e7d32
+        </div>
+        <div class="caption">Figura 3 — Bloqueio por predecessora na liberação</div>
+    </div>
+
+    <h3 class="sub">4.1 Comportamento do botão de liberação por status</h3>
+    <p>
+        Na tela <b>"Provedoria Monitoramento Liberação"</b> (<code>grid_provedoria_release</code>),
+        o botão <code>btn_barra_liberacao</code> se comporta conforme o estado da JIC na linha:
+    </p>
+    <table>
+        <tr>
+            <th style="width:220px;">Situação da linha (ordem do fluxo)</th>
+            <th style="width:220px;">Label exibido no botão (o que o usuário vê)</th>
+            <th>Ação disponível</th>
+        </tr>
+        <tr>
+            <td>1️⃣ <span class="badge b-orange">PENDING_PROVIDER</span> + <code>PENDING</code>/<code>IN_PROGRESS</code><br/>(JIC na fila, ainda separando no bip)</td>
+            <td>🔒 Desabilitado</td>
+            <td>Ainda não há ação — continue separando no Bip de Saída.</td>
+        </tr>
+        <tr>
+            <td>2️⃣ <span class="badge b-orange">PENDING_PROVIDER</span> + <code>PARTIAL_OK</code><br/>(bip finalizou parcial Obj 01, grid ainda não liberou)</td>
+            <td>⚪ <b>"Liberação Parcial"</b> <i>(state_partial)</i></td>
+            <td>Cria os assignments e muda para <span class="badge b-orange">RELEASE_PARTIAL</span> — a mecânica pode iniciar enquanto a separação continua.</td>
+        </tr>
+        <tr>
+            <td>3️⃣ <span class="badge b-orange">RELEASE_PARTIAL</span> + <code>PARTIAL_OK</code><br/>(já liberou parcial, continua separando)</td>
+            <td>🔒 Desabilitado</td>
+            <td>Já liberou a parcial (assignments criados); falta bipar o restante e finalizar.</td>
+        </tr>
+        <tr>
+            <td>4️⃣ <code>provider_pack_status = COMPLETED</code><br/>(pacote 100% confirmado no bip)</td>
+            <td>✅ <b>"Liberação Completa"</b> <i>(state_released)</i></td>
+            <td>Libera a JIC totalmente (TOTAL → RELEASED + assignments).</td>
+        </tr>
+        <tr>
+            <td>5️⃣ <code>PARTIAL_DIVERGENCE</code><br/>(divergência registrada, não enviada)</td>
+            <td>⚠️ <b>"Enviar para Programação"</b> <i>(state_divergence)</i></td>
+            <td>Abre o fluxo de envio: cria assignments se houve separação e muda p/ DIVERGENCE_PROVIDER.</td>
+        </tr>
+        <tr>
+            <td>6️⃣ <span class="badge b-red">DIVERGENCE_PROVIDER</span><br/>(enviada p/ programação, aguardando correção)</td>
+            <td>🔒 <i>Sem botão (oculto)</i></td>
+            <td>Nenhuma — apenas acompanhamento (RELEASED/RELEASE_PARTIAL proibidos até a programação resolver).</td>
+        </tr>
+        <tr>
+            <td>🚫 Predecessora bloqueada (manual/automática)</td>
+            <td>🔒 <i>Sem botão (oculto)</i></td>
+            <td>Nenhuma — liberação impedida (servidor também bloqueia).</td>
+        </tr>
+    </table>
+
+    <div class="note">
+        <b>Regra do botão de liberação (resumo):</b>
+        <ul>
+            <li><b>"Liberação Parcial"</b> aparece quando o bip finalizou o parcial Obj 01
+                (<code>PENDING_PROVIDER + PARTIAL_OK</code>) e a grid ainda não criou os assignments.</li>
+            <li><b>"Liberação Completa"</b> só habilita quando o pacote foi <b>confirmado no bip</b>
+                (<code>provider_pack_status = COMPLETED</code> — 100% separado + "Finalizar Separação").</li>
+            <li>Com <code>PENDING</code>/<code>IN_PROGRESS</code> (ainda separando) o botão fica
+                <b>desabilitado</b>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== 5. LIBERAÇÃO PARCIAL ==================== -->
+    <h2 class="section">5. Liberação Parcial — Objetivos</h2>
+
+    <h3 class="sub">5.1 Objetivo 01 — Adiantar o trabalho da mecânica</h3>
+    <p>
+        A provedoria pode liberar parcialmente os materiais, permitindo que a mecânica
+        <b>inicie o trabalho</b> enquanto a separação dos materiais restantes continua.
+        Quando toda a separação for concluída, é realizado o
+        <span class="badge b-green">RELEASED</span>, que representa a liberação completa da JIC.
+    </p>
+    <div class="note green">
+        Nesse cenário <b>não houve falta ou divergência</b> de materiais.
+        <b>IMPORTANTE:</b> o ícone da caixa ("Blocked Material" <i class="fa-solid fa-box-open"></i>) permanece
+        <b style="color:#2e7d32;">VERDE</b> e <code>provider_pack_status = PARTIAL_OK</code>.
+    </div>
+
+    <p><b>Passos do Objetivo 01:</b></p>
+    <ol>
+        <li>No <b>Bip de Saída</b>, o primeiro material bipado marca o pacote como
+            <code>provider_pack_status = IN_PROGRESS</code> (separação iniciada).</li>
+        <li>A provedoria finaliza o parcial com <b>"Finalizar Parcial (adiantar p/ mecânica)"</b> →
+            <code>provider_pack_status = PARTIAL_OK</code> (caixa verde).</li>
+        <li>Na grid <b>"Provedoria Monitoramento Liberação"</b>, o botão <b>"Liberação Parcial"</b>
+            aparece (<code>PENDING_PROVIDER + PARTIAL_OK</code>) — cria os assignments e muda para
+            <span class="badge b-orange">RELEASE_PARTIAL</span>.</li>
+        <li>A mecânica inicia o trabalho; a provedoria continua separando o restante no bip.</li>
+        <li>Com 100% bipado, a provedoria clica <b>"Finalizar Separação (Pacote Completo)"</b> →
+            <code>provider_pack_status = COMPLETED</code>.</li>
+        <li>Na grid, o botão <b>"Liberação Completa"</b> habilita → JIC vai para
+            <span class="badge b-green">RELEASED</span>.</li>
+    </ol>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart LR
+    PEND[PENDING_PROVIDER<br/>pack: PENDING] --> BIP1["Bip: 1º material<br/>pack: IN_PROGRESS"]
+    BIP1 --> FIN["Bip: Finalizar Parcial Obj 01<br/>pack: PARTIAL_OK<br/>caixa VERDE"]
+    FIN --> GRID["Grid: Liberação PARCIAL<br/>PENDING_PROVIDER + PARTIAL_OK"]
+    GRID --> O1[RELEASE_PARTIAL<br/>assignments criados<br/>mecânica inicia]
+    O1 -. provedoria continua<br/>separando restante .-> BIP2(["Bip de Saída"])
+    BIP2 --> SEP[100% separado<br/>Finalizar Pacote<br/>pack: COMPLETED]
+    SEP --> R1[RELEASED<br/>liberação completa]
+    style PEND fill:#fff3e0,stroke:#e65100
+    style BIP1 fill:#e3f2fd,stroke:#1565c0
+    style FIN fill:#e3f2fd,stroke:#1565c0
+    style GRID fill:#fff8e1,stroke:#f9a825
+    style O1 fill:#e8f5e9,stroke:#2e7d32
+    style BIP2 fill:#e3f2fd,stroke:#1565c0
+    style SEP fill:#fff8e1,stroke:#f9a825
+    style R1 fill:#e8f5e9,stroke:#2e7d32
+        </div>
+        <div class="caption">Figura 4 — Objetivo 01: fluxo completo (IN_PROGRESS → PARTIAL_OK → RELEASE_PARTIAL → COMPLETED → RELEASED)</div>
+    </div>
+
+    <h3 class="sub">5.2 Objetivo 02 — Divergência ou falta de material</h3>
+    <p>
+        Durante a separação dos materiais, caso seja identificada alguma <b>divergência ou falta de
+        material</b>, a provedoria deve separar os materiais disponíveis e encaminhar a JIC para a
+        <b>Programação</b>. O processo segue os passos abaixo:
+    </p>
+
+    <ol>
+        <li>
+            <b>Bip de Saída</b> — a provedoria finaliza o pacote parcial acionando
+            <i>"Finalizar Parcial (divergência / falta material)"</i>. O sistema registra
+            <code>provider_pack_status = PARTIAL_DIVERGENCE</code> e acende a caixa
+            ("Blocked Material" <i class="fa-solid fa-box-open"></i>) em <b style="color:#c62828;">VERMELHO</b>.
+            O status da JIC <b>não é alterado neste momento</b> — permanece
+            <span class="badge b-orange">PENDING_PROVIDER</span> ou
+            <span class="badge b-orange">RELEASE_PARTIAL</span>.
+        </li>
+        <li>
+            <b>Grid da Provedoria</b> — tela <b>"Provedoria Monitoramento Liberação"</b>
+            (<code>grid_provedoria_release</code>), a provedoria clica em <b>"Enviar para Programação"</b>
+            (estado <code>state_divergence</code> do <code>btn_barra_liberacao</code>):
+            <ul>
+                <li>
+                    <b>Antes de enviar</b>, a provedoria deve registrar o <b>motivo da divergência/falta de
+                    material</b> — campo <code>provider_divergence_note</code> — no <b>botão roxo chamado
+                    "Nota"</b> da grid (abre o <code>form_provider_divergence_note</code>). Assim a programação
+                    recebe a JIC já com o problema descrito.
+                </li>
+                <li>
+                    Se houver <b>material já bipado e separado</b>, o sistema
+                    <b>cria as atribuições (assignments)</b> (<code>fn_criar_assignments_por_skill</code>) e
+                    registra no histórico a ação <span class="badge b-orange">RELEASE_PARTIAL</span>
+                    (liberação parcial momentânea, com X de Y materiais separados).
+                </li>
+                <li>Se <b>nada foi separado</b>, não cria atribuições (assignments) (não há o que liberar).</li>
+                <li>O status da JIC muda para <span class="badge b-red">DIVERGENCE_PROVIDER</span>.</li>
+                <li><code>provider_pack_status</code> permanece <code>PARTIAL_DIVERGENCE</code>.</li>
+                <li>Registra no histórico a ação <span class="badge b-red">TO_DIVERGENCE_PROVIDER</span>
+                    ("Enviada para programação: X de Y materiais separados").</li>
+            </ul>
+        </li>
+        <li>
+            <b>Recebimento pela Programação</b> — o programador vê a JIC com status
+            <span class="badge b-red">DIVERGENCE_PROVIDER</span> e caixa <b>VERMELHA</b>.
+            Ele deve <b>editar/atualizar os materiais pendentes</b> para corrigir a divergência
+            ou falta de material.
+            <ul>
+                <li>
+                    <b>"O que já foi separado?"</b> — a resposta está na aba <b>Material</b> da JIC
+                    (tela <b>Lista de Tarefas &gt; Aba Material</b> —
+                    <code>form_public_mro_tasks</code> &gt; <code>grid_public_mro_task_materials</code>).
+                    Nessa aba, cada material exibe um <b>badge colorido de situação</b> (campo virtual
+                    <code>situacao</code>) que indica o estado de separação:
+                    <ul>
+                        <li>
+                            🟢 <b>Separado</b> (verde) — material já bipado pela provedoria; o badge
+                            mostra também a <b>data/hora</b> (<code>separated_at</code>, formato pt-BR)
+                            e <b>quem bipou</b> (<code>separated_by</code>).
+                        </li>
+                        <li>🟡 <b>Precisa bipar</b> (amarelo) — material elegível ainda não separado.</li>
+                        <li>🔴 <b>Sem saldo</b> (vermelho) — saldo empenhado (<code>committed_qty</code>)
+                            menor que o planejado (<code>planned_qty</code>); não pode ser separado.</li>
+                        <li>⚪ <b>Não bloqueante</b> (cinza) — material que não bloqueia a task
+                            (<code>is_blocking_task = false</code>); não precisa ser bipado.</li>
+                        <li>🔵 <b>Aplicado</b> (azul) — material já aplicado (<code>is_applied = true</code>).</li>
+                    </ul>
+                </li>
+                <li>
+                    <b>"O que tem que ser ajustado?"</b> — antes da lista de materiais, a aba <b>Material</b>
+                    exibe o campo <b>Registro de divergência/falta de material pela provedoria</b>
+                    (campo <code>provider_divergence_note</code>, preenchido no
+                    <code>form_provider_divergence_note</code>) em texto <b>somente leitura</b>. Esse campo
+                    descreve o problema encontrado pela provedoria e orienta o programador sobre o que
+                    precisa ser corrigido/ajustado nos materiais.
+                </li>
+            </ul>
+        </li>
+        <li>
+            <b>Conferência manual</b> — após corrigir, o programador <b>clica manualmente na caixa</b>
+            ("Blocked Material" <i class="fa-solid fa-box-open"></i>), garantindo que ela fique <b style="color:#2e7d32;">VERDE</b>
+            (<code>is_blocked_material = false</code>).
+        </li>
+        <li>
+            <b>Regra Mestra de Liberação</b> — com a caixa verde, o programador aplica novamente a
+            Regra Mestra (<code>btn_liberar_para_execucao</code>):
+            <ul>
+                <li>
+                    <b>Se ainda existir material bloqueante:</b> a JIC retorna para a provedoria com
+                    status <span class="badge b-orange">PENDING_PROVIDER</span> (ou
+                    <span class="badge b-orange">RELEASE_PARTIAL</span>, se já possuía atribuições (assignments))
+                    e <code>provider_pack_status = PROVIDER_CONTINUE</code>, para que a provedoria
+                    <b>continue o processo de separação</b> no Bip de Saída.
+                </li>
+                <li>
+                    <b>Se não existir mais material bloqueante:</b> a JIC passa para
+                    <span class="badge b-green">RELEASED</span>, com
+                    <code>provider_pack_status = RESOLVED_BY_PROG</code>, liberando a execução
+                    para a mecânica.
+                </li>
+            </ul>
+        </li>
+    </ol>
+
+    <div class="note danger">
+        <b>IMPORTANTE:</b> enquanto a JIC estiver com status
+        <span class="badge b-red">DIVERGENCE_PROVIDER</span>, <b>não é permitido</b> realizar as
+        ações <b>RELEASED</b> ou <b>RELEASE_PARTIAL</b> — somente a Programação pode destravar via
+        a Regra Mestra de Liberação.
+    </div>
+
+    <div class="diagram-wrap diagram-zoom" id="fig4_wrap">
+        <div class="zoom-toolbar">
+            <button type="button" onclick="fig4ZoomOut()">−</button>
+            <button type="button" onclick="fig4ZoomIn()">+</button>
+            <span class="zlabel" id="fig4_label">100%</span>
+            <button type="button" onclick="fig4ZoomReset()">Reset</button>
+        </div>
+        <div class="zoom-body" id="fig4_body">
+            <div class="zoom-scale" id="fig4_scale">
+                <div class="mermaid">
+flowchart LR
+    A[PARTIAL_DIVERGENCE<br/>caixa VERMELHA<br/>status preservado] --> B[Grid provedoria<br/>Enviar p/ Programação]
+    B --> C[status = DIVERGENCE_PROVIDER<br/>+ histórico TO_DIVERGENCE_PROVIDER]
+    C --> D[Programação edita<br/>corrige materiais]
+    D --> E[Programador clica caixa<br/>is_blocked_material = VERDE]
+    E --> F{"Repete Regra Mestra:<br/>ainda tem material<br/>bloqueante?"}
+    F -- "Sim" --> G[PENDING_PROVIDER / RELEASE_PARTIAL<br/>provider_pack_status = PROVIDER_CONTINUE]
+    G --> A2([Bip de Saída<br/>continua separação])
+    F -- "Não" --> H[RELEASED<br/>provider_pack_status = RESOLVED_BY_PROG]
+    style A fill:#fce4ec,stroke:#c62828
+    style B fill:#fff3e0,stroke:#e65100
+    style C fill:#fce4ec,stroke:#c62828
+    style D fill:#fff3e0,stroke:#e65100
+    style E fill:#fff8e1,stroke:#f9a825
+    style F fill:#fff8e1,stroke:#f9a825
+    style G fill:#fff3e0,stroke:#e65100
+    style A2 fill:#e3f2fd,stroke:#1565c0
+    style H fill:#e8f5e9,stroke:#2e7d32
+                </div>
+            </div>
+        </div>
+        <div class="caption">Figura 5 — Objetivo 02: fluxo completo de divergência (use +/− para ampliar)</div>
+    </div>
+
+    <!-- ==================== 5. STATUS ==================== -->
+    <h2 class="section">6. Referência de Status</h2>
+
+    <h3 class="sub">6.1 Status da tarefa (<code>status_code</code>)</h3>
+    <table>
+        <tr>
+            <th style="width:190px;">Status</th>
+            <th style="width:210px;">Nome Lookup PTBR</th>
+            <th>Descrição</th>
+        </tr>
+        <tr>
+            <td><span class="badge b-orange">PENDING_PROVIDER</span></td>
+            <td>Aguardando Provedoria</td>
+            <td>Aguardando a provedoria (sem atribuições/assignments).</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-orange">RELEASE_PARTIAL</span></td>
+            <td>Liberação Parcial</td>
+            <td>Liberação parcial realizada (atribuições/assignments criados); provedoria continua separando o restante.</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-red">DIVERGENCE_PROVIDER</span></td>
+            <td>Divergência Provedoria</td>
+            <td>JIC enviada para a programação; somente a programação pode destravar.</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-green">RELEASED</span></td>
+            <td>Liberado Completo</td>
+            <td>Liberação completa; atribuições/assignments criados e execução liberada para a mecânica.</td>
+        </tr>
+    </table>
+
+    <h3 class="sub">6.2 Status do pacote da provedoria (<code>provider_pack_status</code>)</h3>
+    <table>
+        <tr>
+            <th style="width:200px;">Status</th>
+            <th style="width:220px;">Nome Lookup PTBR</th>
+            <th>Descrição</th>
+        </tr>
+        <tr>
+            <td><span class="badge b-blue">PENDING</span></td>
+            <td>Aguardando</td>
+            <td>JIC entrou na fila da provedoria (aguarda separação).</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-blue">IN_PROGRESS</span></td>
+            <td>Em Andamento</td>
+            <td>Separação em andamento — marcado <b>automaticamente no 1º material bipado</b> (se o pacote estava <code>PENDING</code>/vazio).</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-green">PARTIAL_OK</span></td>
+            <td>Parcial sem divergência</td>
+            <td>Objetivo 01: parcial sem divergência (caixa <i class="fa-solid fa-box-open" style="color:#2e7d32;"></i> verde).</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-red">PARTIAL_DIVERGENCE</span></td>
+            <td>Parcial com Divergência</td>
+            <td>Objetivo 02: divergência/falta detectada (caixa <i class="fa-solid fa-box-open" style="color:#c62828;"></i> vermelha), aguardando envio para a programação.</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-green">COMPLETED</span></td>
+            <td>Concluído</td>
+            <td>100% dos materiais separados, pacote pronto (aguarda liberação pela grid).</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-orange">PROVIDER_CONTINUE</span></td>
+            <td>Continuar Separação</td>
+            <td>Programação resolveu a divergência com material pendente → JIC devolvida à provedoria para continuar a separação.</td>
+        </tr>
+        <tr>
+            <td><span class="badge b-green">RESOLVED_BY_PROG</span></td>
+            <td>Resolvido pela Programação</td>
+            <td>Programação resolveu sem material bloqueante → JIC liberada (RELEASED).</td>
+        </tr>
+    </table>
+
+    <!-- ==================== RODAPÉ ==================== -->
+    <div class="doc-footer">
+        MRO System — Documento de Fluxo de Liberação de Tarefas · MRO-133 · Reunião 27/08/2026
+    </div>
+</div>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'base',
+        securityLevel: 'loose',
+        themeVariables: {
+            fontFamily: 'Segoe UI, Roboto, Tahoma, sans-serif',
+            fontSize: '13px'
+        }
+    });
+
+    // ===== ZOOM DA FIGURA 5 (Objetivo 02) =====
+    // Abordagem: dimensiona o SVG diretamente (width = viewBox.width * zoom),
+    // assim o container com overflow:auto recalcula as barras de rolagem reais.
+    var fig4Zoom = 1;   // zoom inicial 100%
+    var fig4Vb = null;  // viewBox do SVG (cache)
+    function fig4Aplicar() {
+        var svg = document.querySelector('#fig4_scale .mermaid svg');
+        if (!svg) { return; }
+        if (!fig4Vb && svg.viewBox && svg.viewBox.baseVal) {
+            fig4Vb = svg.viewBox.baseVal;
+        }
+        if (!fig4Vb) { return; }
+        svg.style.width  = (fig4Vb.width  * fig4Zoom) + 'px';
+        svg.style.height = (fig4Vb.height * fig4Zoom) + 'px';
+        var lbl = document.getElementById('fig4_label');
+        if (lbl) { lbl.textContent = Math.round(fig4Zoom * 100) + '%'; }
+    }
+    function fig4ZoomIn()  { fig4Zoom = Math.min(10, fig4Zoom + 0.5); fig4Aplicar(); }
+    function fig4ZoomOut() { fig4Zoom = Math.max(0.3, fig4Zoom - 0.5); fig4Aplicar(); }
+    function fig4ZoomReset(){ fig4Zoom = 1; fig4Aplicar(); }
+
+    // Aplica o zoom inicial (100%) após o mermaid renderizar o SVG
+    window.addEventListener('load', function () {
+        setTimeout(fig4Aplicar, 600);
+    });
+
+    // ===== ARRASTAR COM O MOUSE (pan) NA FIGURA 5 =====
+    var fig4Drag = null;
+    (function () {
+        var body = document.getElementById('fig4_body');
+        if (!body) { return; }
+
+        body.addEventListener('mousedown', function (e) {
+            // Ignora se o clique foi nos botões de zoom
+            if (e.target.closest('.zoom-toolbar')) { return; }
+            fig4Drag = { startX: e.clientX, startY: e.clientY, scrollL: body.scrollLeft, scrollT: body.scrollTop };
+            body.style.cursor = 'grabbing';
+            e.preventDefault();
+        });
+        window.addEventListener('mousemove', function (e) {
+            if (fig4Drag) {
+                body.scrollLeft = fig4Drag.scrollL - (e.clientX - fig4Drag.startX);
+                body.scrollTop  = fig4Drag.scrollT - (e.clientY - fig4Drag.startY);
+            }
+        });
+        window.addEventListener('mouseup', function () {
+            if (fig4Drag) {
+                fig4Drag = null;
+                body.style.cursor = 'grab';
+            }
+        });
+        body.style.cursor = 'grab';
+    })();
+</script>
+</body>
+</html>

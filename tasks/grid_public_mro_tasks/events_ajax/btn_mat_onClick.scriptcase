@@ -1,10 +1,28 @@
 <?php
 
-// Inverte o valor no banco de dados
-$id = {task_id};
+// ====================================================================
+// btn_mat_onClick: Alterna manualmente o bloqueio de material
+// (is_blocked_material - caixa verde/vermelha)
+// Registra a alteracao manual no mro_task_history para auditoria.
+// ====================================================================
+$var_id   = (int){task_id};
+$var_user = [usr_login];
 
-$sql = "UPDATE mro_tasks SET is_blocked_material = NOT is_blocked_material WHERE task_id = $id";
-sc_exec_sql($sql);
+// Lê o estado atual para registrar a transição corretamente
+sc_lookup(rs_estado, "SELECT is_blocked_material FROM mro_tasks WHERE task_id = $var_id");
+$var_antes  = !empty({rs_estado}) && ({rs_estado[0][0]} == 't' || {rs_estado[0][0]} == 'true' || {rs_estado[0][0]} == 1);
+$var_depois = !$var_antes;
+
+// Alterna o valor no banco
+$var_sql = "UPDATE mro_tasks SET is_blocked_material = NOT is_blocked_material WHERE task_id = $var_id";
+sc_exec_sql($var_sql);
+
+// Auditoria: quem ligou/desligou manualmente a trava
+$var_acao = $var_depois ? 'BLOCK_MANUAL_MATERIAL' : 'UNBLOCK_MANUAL_MATERIAL';
+$var_msg  = $var_depois ? 'Bloqueio de material LIGADO manualmente (caixa vermelha)' : 'Bloqueio de material DESLIGADO manualmente (caixa verde)';
+
+sc_exec_sql("INSERT INTO mro_task_history (task_id, action_taken, user_login, remarks)
+             VALUES ($var_id, '$var_acao', '$var_user', '$var_msg')");
 
 // Recarrega a linha da grid para mostrar a nova cor
 sc_ajax_refresh();

@@ -124,10 +124,14 @@ if (!empty([glo_aviso_run])) {
 // MRO-119: Desabilitar checkbox RUN se a task estiver bloqueada por predecessora
 // MRO-126: desabilita tambem quando o status da linha nao permite liberacao
 // (so liberam: PLANNING, NOT_STARTED, PLANNED, APPROVED)
+// MRO-133: DIVERGENCE_PROVIDER passa a permitir o checkbox quando a caixa de
+// material esta VERDE (data-material='0') - programador resolve a divergencia
+// rodando a Regra Mestra. Com caixa VERMELHA (data-material='1') o checkbox
+// continua desabilitado pelo bloqueio de material.
 // MRO-115: desabilita tambem quando a task tem bloqueio de material
 // (is_blocked_material = true -> data-material='1')
 function esconderCheckboxRun() {
-  const statusPermitidos = ['PLANNING', 'NOT_STARTED', 'PLANNED', 'APPROVED'];
+  const statusPermitidos = ['PLANNING', 'NOT_STARTED', 'PLANNED', 'APPROVED', 'DIVERGENCE_PROVIDER'];
   const predSpans = document.querySelectorAll("span[id^='id_sc_field_btn_predecessor_']");
   predSpans.forEach(span => {
     const match = span.id.match(/id_sc_field_btn_predecessor_(\d+)$/);

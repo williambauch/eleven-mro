@@ -1,0 +1,237 @@
+<?php
+
+// ====================================================================
+// blank_audit_barcode - onExecute (MRO-133)
+// Auditoria da lib barcodeJIC: monta a tabela comparativa do roundtrip
+// task_id -> barcode -> decode -> task_id para os 4 formatos (R/N/NN/NNN).
+//
+// Como usar:
+//   1. Vincular a biblioteca interna barcodeJIC na IDE (checkbox).
+//   2. Abrir a app (URL: .../blank_audit_barcode/).
+//   3. A tabela mostra cada caso com status OK (verde) ou FALHA (vermelho).
+// ====================================================================
+
+$usuario_logado = (isset([usr_login]) && !empty([usr_login])) ? trim([usr_login]) : '';
+
+// ====================================================================
+// AMOSTRA RANDOMICA — ate 200 tasks de cada formato (R, N, NN, NNN)
+// Busca aleatoria no banco (ORDER BY random() LIMIT N) para auditar o
+// roundtrip em larga escala. Somente leitura — nao altera dados.
+// ====================================================================
+$var_casos = array();
+$var_limite = 200;
+
+// R: rotinas (task_code sem prefixo N) com projeto definido
+sc_lookup(rs_r, "SELECT task_id FROM mro_tasks
+                 WHERE task_code !~ '^N' AND COALESCE(project_id,0) > 0
+                 ORDER BY random() LIMIT " . $var_limite);
+if (!empty({rs_r})) {
+    foreach ({rs_r} as $linha_r) {
+        $var_casos[] = array('task_id' => (int)$linha_r[0], 'label' => 'R - rotina');
+    }
+}
+
+// N: NRC nivel 1 (N + 9 digitos)
+sc_lookup(rs_n, "SELECT task_id FROM mro_tasks
+                 WHERE task_code ~ '^N[0-9]{9}$' AND COALESCE(project_id,0) > 0
+                 ORDER BY random() LIMIT " . $var_limite);
+if (!empty({rs_n})) {
+    foreach ({rs_n} as $linha_n) {
+        $var_casos[] = array('task_id' => (int)$linha_n[0], 'label' => 'N - NRC nivel 1');
+    }
+}
+
+// NN: NRC nivel 2 (NN... sem ser NNN)
+sc_lookup(rs_nn, "SELECT task_id FROM mro_tasks
+                  WHERE task_code ~ '^NN[0-9]' AND task_code !~ '^NNN'
+                    AND COALESCE(project_id,0) > 0
+                  ORDER BY random() LIMIT " . $var_limite);
+if (!empty({rs_nn})) {
+    foreach ({rs_nn} as $linha_nn) {
+        $var_casos[] = array('task_id' => (int)$linha_nn[0], 'label' => 'NN - NRC nivel 2');
+    }
+}
+
+// NNN: NRC nivel 3
+sc_lookup(rs_nnn, "SELECT task_id FROM mro_tasks
+                   WHERE task_code ~ '^NNN[0-9]' AND COALESCE(project_id,0) > 0
+                   ORDER BY random() LIMIT " . $var_limite);
+if (!empty({rs_nnn})) {
+    foreach ({rs_nnn} as $linha_nnn) {
+        $var_casos[] = array('task_id' => (int)$linha_nnn[0], 'label' => 'NNN - NRC nivel 3');
+    }
+}
+
+$var_resultados = array();
+
+foreach ($var_casos as $caso) {
+    $var_task_id = (int)$caso['task_id'];
+    $var_linha = array(
+        'task_id'   => $var_task_id,
+        'label'     => $caso['label'],
+        'task_code' => '',
+        'barcode'   => '',
+        'decode'    => '',
+        'buscado'   => '',
+        'status'    => 'ERRO',
+        'obs'       => ''
+    );
+
+    // Dados reais da task para exibir o task_code original
+    sc_lookup(rs_orig, "SELECT task_code, project_id FROM mro_tasks WHERE task_id = " . $var_task_id);
+
+    if (empty({rs_orig})) {
+        $var_linha['obs'] = 'task_id inexistente';
+        $var_resultados[] = $var_linha;
+        continue;
+    }
+    $var_linha['task_code'] = {rs_orig[0][0]};
+
+    // 1. Monta o barcode a partir do task_id
+    $var_barcode = fn_montar_barcode($var_task_id);
+
+    if ($var_barcode === false) {
+        $var_linha['obs'] = 'fn_montar_barcode retornou false';
+        $var_resultados[] = $var_linha;
+        continue;
+    }
+    $var_linha['barcode'] = $var_barcode;
+
+    // 2. Decodifica o barcode
+    $var_dec = fn_ler_barcode($var_barcode);
+
+    if ($var_dec === false) {
+        $var_linha['obs'] = 'fn_ler_barcode retornou false';
+        $var_resultados[] = $var_linha;
+        continue;
+    }
+    $var_linha['decode'] = $var_dec['tipo'] . '|' . $var_dec['jic'] . '|proj ' . $var_dec['project_id'];
+
+    // 3. Busca a task real pelo barcode (resolucao no banco)
+    // Retorno rico (MRO-133): OK / AMBIGUO / NAO_ENCONTRADO / INVALIDO
+    $var_res_busca = fn_barcode_buscar_task($var_barcode);
+
+    if ($var_res_busca['status'] == 'OK') {
+        if ((int)$var_res_busca['task_id'] === $var_task_id) {
+            $var_linha['status'] = 'OK';
+            $var_linha['buscado'] = (string)$var_res_busca['task_id'];
+            $var_linha['obs'] = 'roundtrip fechou';
+        } else {
+            $var_linha['status'] = 'FALHA';
+            $var_linha['buscado'] = (string)$var_res_busca['task_id'];
+            $var_linha['obs'] = 'roundtrip divergente (achou task ' . $var_res_busca['task_id'] . ' - ' . $var_res_busca['task_code'] . ')';
+        }
+    } elseif ($var_res_busca['status'] == 'AMBIGUO') {
+        $var_linha['status'] = 'AMBIGUO';
+        $var_linha['buscado'] = count($var_res_busca['candidatos']) . ' candidatos';
+        $var_linha['obs'] = $var_res_busca['motivo'];
+    } else {
+        // NAO_ENCONTRADO ou INVALIDO
+        $var_linha['status'] = 'FALHA';
+        $var_linha['buscado'] = 'nao encontrado';
+        $var_linha['obs'] = $var_res_busca['motivo'];
+    }
+
+    $var_resultados[] = $var_linha;
+}
+
+// Monta a tabela comparativa
+$var_html = "<!DOCTYPE html>
+<html lang='pt-BR'>
+<head>
+    <meta charset='UTF-8'>
+    <title>Auditoria barcodeJIC (MRO-133)</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
+        .titulo { font-size: 18px; font-weight: bold; color: #1a202c; margin-bottom: 4px; }
+        .subtitulo { font-size: 13px; color: #6c757d; margin-bottom: 16px; }
+        table { border-collapse: collapse; width: 100%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        th, td { border: 1px solid #dee2e6; padding: 8px 12px; font-size: 13px; text-align: left; }
+        th { background: #1a202c; color: #fff; text-transform: uppercase; font-size: 11px; }
+        tr:nth-child(even) { background: #f8f9fa; }
+        .ok { background: #d4edda; color: #155724; font-weight: bold; text-align: center; }
+        .falha { background: #f8d7da; color: #721c24; font-weight: bold; text-align: center; }
+        .resumo { margin-top: 16px; font-weight: bold; font-size: 14px; }
+        .falha-lista { margin-top: 10px; font-size: 12px; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class='titulo'>Auditoria da lib barcodeJIC (MRO-133) — amostra aleatoria</div>
+    <div class='subtitulo'>Roundtrip: task_id &rarr; fn_montar_barcode &rarr; fn_ler_barcode &rarr; fn_barcode_buscar_task &rarr; task_id | Usuario: " . htmlspecialchars($usuario_logado) . "</div>";
+
+// ====================================================================
+// RESUMO AGREGADO POR TIPO
+// ====================================================================
+$var_resumo = array();  // label -> [ok, amb, total]
+
+foreach ($var_resultados as $linha) {
+    $var_label_tipo = $linha['label'];
+    if (!isset($var_resumo[$var_label_tipo])) {
+        $var_resumo[$var_label_tipo] = array('ok' => 0, 'amb' => 0, 'total' => 0);
+    }
+    $var_resumo[$var_label_tipo]['total']++;
+    if ($linha['status'] == 'OK') {
+        $var_resumo[$var_label_tipo]['ok']++;
+    } elseif ($linha['status'] == 'AMBIGUO') {
+        $var_resumo[$var_label_tipo]['amb']++;
+    }
+}
+
+$var_total_ok = 0;
+$var_total_geral = count($var_resultados);
+foreach ($var_resumo as $res) {
+    $var_total_ok += $res['ok'];
+}
+
+$var_html .= "<table>
+        <tr>
+            <th>Tipo</th>
+            <th>Casos</th>
+            <th>OK</th>
+            <th>Ambig</th>
+            <th>Falhas</th>
+            <th>Status</th>
+        </tr>";
+
+foreach ($var_resumo as $var_label_tipo => $res) {
+    $var_qtd_falhas = $res['total'] - $res['ok'] - $res['amb'];
+    $var_cor_linha = ($var_qtd_falhas == 0 && $res['amb'] == 0) ? 'ok' : 'falha';
+    $var_texto_status = ($var_qtd_falhas == 0 && $res['amb'] == 0) ? 'APROVADO' : ($var_qtd_falhas == 0 ? 'OK + AMBIGUOS' : 'COM FALHAS');
+    $var_html .= "<tr>
+        <td>" . htmlspecialchars($var_label_tipo) . "</td>
+        <td>" . $res['total'] . "</td>
+        <td>" . $res['ok'] . "</td>
+        <td>" . $res['amb'] . "</td>
+        <td>" . $var_qtd_falhas . "</td>
+        <td class='$var_cor_linha'>" . $var_texto_status . "</td>
+    </tr>";
+}
+
+$var_html .= "</table>";
+
+$var_cor_resumo = ($var_total_ok == $var_total_geral && $var_total_geral > 0) ? '#198754' : '#dc3545';
+$var_html .= "<div class='resumo' style='color:$var_cor_resumo;'>Resultado geral: $var_total_ok de $var_total_geral casos OK (restante = ambiguos ou falhas de dado)</div>";
+
+// Lista as nao-OK (falhas e ambiguos) detalhadas, se houver
+$var_ha_falha = false;
+foreach ($var_resultados as $linha) {
+    if ($linha['status'] != 'OK') {
+        if (!$var_ha_falha) {
+            $var_html .= "<div class='falha-lista'><strong>Nao resolvidos (detalhe):</strong>";
+            $var_ha_falha = true;
+        }
+        $var_cor_item = ($linha['status'] == 'AMBIGUO') ? '#b36b00' : '#721c24';
+        $var_html .= "<div style='margin-top:4px; color:$var_cor_item;'>- [" . htmlspecialchars($linha['status']) . "] " . htmlspecialchars($linha['label'])
+                   . " | task " . $linha['task_id']
+                   . " | code " . htmlspecialchars($linha['task_code'])
+                   . " | barcode " . htmlspecialchars($linha['barcode'])
+                   . " | " . htmlspecialchars($linha['obs']) . "</div>";
+    }
+}
+if ($var_ha_falha) {
+    $var_html .= "</div>";
+}
+
+$var_html .= "</body></html>";
+
+echo $var_html;

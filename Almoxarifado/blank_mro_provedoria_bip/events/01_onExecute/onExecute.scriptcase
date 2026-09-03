@@ -31,6 +31,9 @@ if (isset($_POST['action_prov'])) {
     // Obs: o mesmo task_code pode existir em varios projetos,
     // entao valida todas as ocorrencias elegiveis e, se houver
     // mais de uma, devolve a lista para o usuario escolher.
+    // MRO-133 (item 02): aceita tambem o BARCODE do Pack JIC
+    // (40/41 chars iniciando com R/N) — decodifica via lib barcodeJIC
+    // e identifica automaticamente a JIC e o Projeto.
     // ---------------------------------------------------------
     if ($action == 'LOAD_JIC') {
         $jic = isset($_POST['jic']) ? trim($_POST['jic']) : '';
@@ -39,15 +42,101 @@ if (isset($_POST['action_prov'])) {
             echo json_encode(['status' => 'error', 'msg' => 'Bipe o código da JIC.']); die();
         }
 
+        // =========================================================
+        // MRO-133: DETECCAO DE BARCODE DO PACK (R/N/NN/NNN)
+        // Barcode tem 40 ou 41 caracteres e comeca com R ou N.
+        // Se for barcode, resolve o task_id via lib e cai na validacao
+        // por task_id (mesma regra de elegibilidade da acao LOAD_JIC_ID).
+        // =========================================================
+        $var_len_jic = strlen($jic);
+        $var_primeiro = strtoupper(substr($jic, 0, 1));
+
+        if (($var_len_jic == 40 || $var_len_jic == 41) && in_array($var_primeiro, array('R', 'N'))) {
+            $var_res_bc = fn_barcode_buscar_task($jic);
+
+            if ($var_res_bc['status'] == 'OK') {
+                $var_task_id_bc = (int)$var_res_bc['task_id'];
+                $var_task_code_bc = $var_res_bc['task_code'];
+
+                // Reusa a validacao de elegibilidade por task_id (mesmo criterio
+                // da acao LOAD_JIC_ID): status na fila + sem bloqueio/divergencia
+                $sql_jic_bc = "SELECT t.task_id, t.task_code, t.task_name, p.p6_proj_id
+                               FROM mro_tasks t
+                               JOIN mro_projects p ON p.project_id = t.project_id
+                               WHERE t.task_id = $var_task_id_bc
+                                 AND t.status_code IN ('PENDING_PROVIDER', 'RELEASE_PARTIAL')
+                                 AND t.is_blocked_material IS NOT TRUE
+                                 AND (t.provider_pack_status IS NULL
+                                      OR t.provider_pack_status IN ('PENDING', 'IN_PROGRESS', 'PARTIAL_OK', 'COMPLETED', 'PROVIDER_CONTINUE'))";
+                sc_lookup(rs_jic_bc, $sql_jic_bc);
+
+                if (empty({rs_jic_bc})) {
+                    // Diagnostico do motivo (mesmas camadas da LOAD_JIC_ID)
+                    $sql_diag_bc = "SELECT t.status_code, t.is_blocked_material, t.task_code,
+                                           COALESCE(t.provider_pack_status, '')
+                                    FROM mro_tasks t
+                                    WHERE t.task_id = $var_task_id_bc";
+                    sc_lookup(rs_diag_bc, $sql_diag_bc);
+
+                    $var_diag_bc_block = !empty({rs_diag_bc}) && ({rs_diag_bc[0][1]} == 't' || {rs_diag_bc[0][1]} == 'true' || {rs_diag_bc[0][1]} == 1);
+                    $var_diag_bc_status = !empty({rs_diag_bc}) ? {rs_diag_bc[0][0]} : '';
+                    $var_diag_bc_pack  = !empty({rs_diag_bc}) ? trim({rs_diag_bc[0][3]}) : '';
+
+                    if ($var_diag_bc_pack == 'PARTIAL_DIVERGENCE' || $var_diag_bc_status == 'DIVERGENCE_PROVIDER') {
+                        echo json_encode(['status' => 'error',
+                            'msg' => "JIC $var_task_code_bc esta aguardando conferencia da PROGRAMACAO (divergencia/falta de material registrada). Corrija os materiais pendentes e rode a Regra Mestra de Liberacao antes de continuar a separacao."
+                        ]); die();
+                    }
+                    if ($var_diag_bc_block) {
+                        echo json_encode(['status' => 'error',
+                            'msg' => "JIC $var_task_code_bc esta com BLOQUEIO DE MATERIAL (compras nao validou material critico). Procure o Planejamento ou Compras para regularizar."
+                        ]); die();
+                    }
+                    if (!empty($var_diag_bc_status)) {
+                        echo json_encode(['status' => 'error',
+                            'msg' => "JIC $var_task_code_bc esta no status $var_diag_bc_status. A separacao so e permitida em PENDING_PROVIDER ou RELEASE_PARTIAL. Consulte o Planejamento."
+                        ]); die();
+                    }
+                    echo json_encode(['status' => 'error',
+                        'msg' => "JIC $var_task_code_bc nao esta mais elegivel para separacao. Recarregue a lista e, se persistir, procure o Planejamento."
+                    ]); die();
+                }
+
+                // Elegivel: carrega os materiais direto (barcode ja identifica task + projeto)
+                echo json_encode(mCarregarMateriais(
+                    {rs_jic_bc[0][0]},
+                    {rs_jic_bc[0][1]},
+                    {rs_jic_bc[0][2]},
+                    !empty({rs_jic_bc[0][3]}) ? {rs_jic_bc[0][3]} : 'N/A'
+                )); die();
+            }
+
+            if ($var_res_bc['status'] == 'AMBIGUO') {
+                $var_qtd_cand = count($var_res_bc['candidatos']);
+                echo json_encode(['status' => 'error',
+                    'msg' => "Codigo de barras NN ambiguo: $var_qtd_cand tasks sem vinculo definido (parent_task_id) correspondem a este codigo. Informe o vinculo no sistema ou procure o Planejamento para identificar a JIC correta."
+                ]); die();
+            }
+
+            // NAO_ENCONTRADO ou INVALIDO
+            $var_motivo_bc = isset($var_res_bc['motivo']) ? $var_res_bc['motivo'] : '';
+            echo json_encode(['status' => 'error',
+                'msg' => "Codigo de barras nao identificado ou de task fora da fila da provedoria. $var_motivo_bc"
+            ]); die();
+        }
+
         // Valida a JIC: so as que passaram no Gated Process
-        // (PENDING_PROVIDER = aguardando separacao da provedoria,
-        // sem bloqueio operacional de material)
+        // (PENDING_PROVIDER / RELEASE_PARTIAL = fila da provedoria, sem
+        // bloqueio operacional de material e sem divergencia pendente de
+        // conferencia da programacao - PARTIAL_DIVERGENCE)
         $sql_jic = "SELECT t.task_id, t.task_code, t.task_name, p.p6_proj_id
                     FROM mro_tasks t
                     JOIN mro_projects p ON p.project_id = t.project_id
                     WHERE t.task_code = '" . addslashes($jic) . "'
-                      AND t.status_code IN ('PENDING_PROVIDER')
+                      AND t.status_code IN ('PENDING_PROVIDER', 'RELEASE_PARTIAL')
                       AND t.is_blocked_material IS NOT TRUE
+                      AND (t.provider_pack_status IS NULL
+                           OR t.provider_pack_status IN ('PENDING', 'IN_PROGRESS', 'PARTIAL_OK', 'COMPLETED', 'PROVIDER_CONTINUE'))
                     ORDER BY p.p6_proj_id";
         sc_lookup(rs_jic, $sql_jic);
 
@@ -60,7 +149,8 @@ if (isset($_POST['action_prov'])) {
             // ---------------------------------------------------------
 
             // 1. JIC existe no sistema?
-            $sql_diag = "SELECT t.task_id, t.status_code, t.is_blocked_material, p.p6_proj_id
+            $sql_diag = "SELECT t.task_id, t.status_code, t.is_blocked_material,
+                                COALESCE(t.provider_pack_status, ''), p.p6_proj_id
                          FROM mro_tasks t
                          JOIN mro_projects p ON p.project_id = t.project_id
                          WHERE t.task_code = '" . addslashes($jic) . "'
@@ -75,19 +165,28 @@ if (isset($_POST['action_prov'])) {
             }
 
             // 2. Percorre todas as ocorrencias e consolida os motivos
-            $var_qtd_block = 0;   // ocorrencias bloqueadas por material
-            $var_qtd_status = 0;  // ocorrencias em status nao liberado
-            $var_status_lista = array(); // status encontrados (sem repetir)
-            $var_projetos_lista = array(); // projetos com bloqueio/status
+            $var_qtd_block = 0;     // ocorrencias bloqueadas por material
+            $var_qtd_status = 0;    // ocorrencias em status nao liberado
+            $var_qtd_diverg = 0;    // ocorrencias aguardando conferencia (PARTIAL_DIVERGENCE)
+            $var_status_lista = array();    // status encontrados (sem repetir)
+            $var_projetos_lista = array();  // projetos com bloqueio/status
 
             foreach ({rs_diag} as $linha_diag) {
                 $var_diag_block_linha = ($linha_diag[2] == 't' || $linha_diag[2] == 'true' || $linha_diag[2] == 1);
                 $var_diag_status_linha = trim($linha_diag[1]);
+                $var_diag_pack_linha = trim($linha_diag[3]);
 
-                if ($var_diag_block_linha) {
+                // MRO-133: PARTIAL_DIVERGENCE ou DIVERGENCE_PROVIDER =
+                // aguardando conferencia da programacao
+                if ($var_diag_pack_linha == 'PARTIAL_DIVERGENCE' || $var_diag_status_linha == 'DIVERGENCE_PROVIDER') {
+                    $var_qtd_diverg++;
+                    if (!in_array($linha_diag[4], $var_projetos_lista)) {
+                        $var_projetos_lista[] = $linha_diag[4];
+                    }
+                } elseif ($var_diag_block_linha) {
                     $var_qtd_block++;
-                    if (!in_array($linha_diag[3], $var_projetos_lista)) {
-                        $var_projetos_lista[] = $linha_diag[3];
+                    if (!in_array($linha_diag[4], $var_projetos_lista)) {
+                        $var_projetos_lista[] = $linha_diag[4];
                     }
                 } elseif (!empty($var_diag_status_linha)) {
                     $var_qtd_status++;
@@ -97,23 +196,33 @@ if (isset($_POST['action_prov'])) {
                 }
             }
 
-            // 2a. Todas as ocorrencias bloqueadas por material
-            if ($var_qtd_block > 0 && $var_qtd_status == 0) {
+            // 2a. MRO-133: aguardando conferencia da programacao (PARTIAL_DIVERGENCE)
+            if ($var_qtd_diverg > 0 && $var_qtd_block == 0 && $var_qtd_status == 0) {
+                echo json_encode(['status' => 'error',
+                    'msg' => "JIC $jic esta aguardando conferencia da PROGRAMACAO (divergencia/falta de material registrada na separacao). Corrija os materiais pendentes e rode a Regra Mestra de Liberacao antes de continuar a separacao."
+                ]); die();
+            }
+
+            // 2b. Todas as ocorrencias bloqueadas por material
+            if ($var_qtd_block > 0 && $var_qtd_status == 0 && $var_qtd_diverg == 0) {
                 echo json_encode(['status' => 'error',
                     'msg' => "JIC $jic esta com BLOQUEIO DE MATERIAL (compras ainda nao validou um material critico da JIC). A separacao so e liberada apos regularizar o bloqueio. Procure o Planejamento ou a area de Compras para resolver."
                 ]); die();
             }
 
-            // 2b. Todas as ocorrencias em status nao liberado
-            if ($var_qtd_status > 0 && $var_qtd_block == 0) {
+            // 2c. Todas as ocorrencias em status nao liberado
+            if ($var_qtd_status > 0 && $var_qtd_block == 0 && $var_qtd_diverg == 0) {
                 $var_status_msg = implode(' / ', $var_status_lista);
                 echo json_encode(['status' => 'error',
-                    'msg' => "JIC $jic esta no status $var_status_msg. A separacao so e permitida para JICs em PENDING_PROVIDER (aguardando provedoria). Consulte o Planejamento se precisar ajustar o status."
+                    'msg' => "JIC $jic esta no status $var_status_msg. A separacao so e permitida para JICs em PENDING_PROVIDER ou RELEASE_PARTIAL (aguardando provedoria). Consulte o Planejamento se precisar ajustar o status."
                 ]); die();
             }
 
-            // 2c. Motivos mistos: consolida na mensagem para o operador entender
+            // 2d. Motivos mistos: consolida na mensagem para o operador entender
             $var_parts = array();
+            if ($var_qtd_diverg > 0) {
+                $var_parts[] = "$var_qtd_diverg ocorrencia(s) aguardando conferencia da programacao";
+            }
             if ($var_qtd_block > 0) {
                 $var_parts[] = "$var_qtd_block ocorrencia(s) bloqueada(s) por material";
             }
@@ -162,20 +271,30 @@ if (isset($_POST['action_prov'])) {
                     FROM mro_tasks t
                     JOIN mro_projects p ON p.project_id = t.project_id
                     WHERE t.task_id = $var_task_id
-                      AND t.status_code IN ('PENDING_PROVIDER')
-                      AND t.is_blocked_material IS NOT TRUE";
+                      AND t.status_code IN ('PENDING_PROVIDER', 'RELEASE_PARTIAL')
+                      AND t.is_blocked_material IS NOT TRUE
+                      AND (t.provider_pack_status IS NULL
+                           OR t.provider_pack_status IN ('PENDING', 'IN_PROGRESS', 'PARTIAL_OK', 'COMPLETED', 'PROVIDER_CONTINUE'))";
         sc_lookup(rs_jic2, $sql_jic);
 
         if (empty({rs_jic2})) {
-            // Diagnostico: o status ou bloqueio mudou desde que a lista foi montada
-            $sql_diag2 = "SELECT t.status_code, t.is_blocked_material, t.task_code
+            // Diagnostico: o status, bloqueio ou divergencia mudou desde que a lista foi montada
+            $sql_diag2 = "SELECT t.status_code, t.is_blocked_material, t.task_code,
+                                 COALESCE(t.provider_pack_status, '')
                           FROM mro_tasks t
                           WHERE t.task_id = $var_task_id";
             sc_lookup(rs_diag2, $sql_diag2);
 
             $var_diag2_block = !empty({rs_diag2}) && ({rs_diag2[0][1]} == 't' || {rs_diag2[0][1]} == 'true' || {rs_diag2[0][1]} == 1);
             $var_diag2_status = !empty({rs_diag2}) ? {rs_diag2[0][0]} : '';
+            $var_diag2_pack  = !empty({rs_diag2}) ? trim({rs_diag2[0][3]}) : '';
 
+            // MRO-133: aguardando conferencia da programacao (PARTIAL_DIVERGENCE ou DIVERGENCE_PROVIDER)
+            if ($var_diag2_pack == 'PARTIAL_DIVERGENCE' || $var_diag2_status == 'DIVERGENCE_PROVIDER') {
+                echo json_encode(['status' => 'error',
+                    'msg' => 'Esta JIC esta aguardando conferencia da PROGRAMACAO (divergencia/falta de material registrada). Corrija os materiais pendentes e rode a Regra Mestra de Liberacao antes de continuar a separacao.'
+                ]); die();
+            }
             if ($var_diag2_block) {
                 echo json_encode(['status' => 'error',
                     'msg' => 'Esta JIC acabou de ser bloqueada por material (compras nao validou material critico). Recarregue a lista e, se persistir, procure o Planejamento ou Compras.'
@@ -183,7 +302,7 @@ if (isset($_POST['action_prov'])) {
             }
             if (!empty($var_diag2_status)) {
                 echo json_encode(['status' => 'error',
-                    'msg' => 'O status desta JIC mudou para ' . $var_diag2_status . '. A separacao so e permitida em PENDING_PROVIDER. Recarregue a lista e, se persistir, consulte o Planejamento.'
+                    'msg' => 'O status desta JIC mudou para ' . $var_diag2_status . '. A separacao so e permitida em PENDING_PROVIDER ou RELEASE_PARTIAL. Recarregue a lista e, se persistir, consulte o Planejamento.'
                 ]); die();
             }
             echo json_encode(['status' => 'error',
@@ -241,15 +360,42 @@ if (isset($_POST['action_prov'])) {
                     WHERE task_material_id = " . $var_tm_id;
         sc_exec_sql($sql_upd);
 
+        // MRO-133: no PRIMEIRO material separado da JIC, marca o pacote como
+        // IN_PROGRESS (separacao iniciada) — antes estava PENDING/NULL.
+        // So atualiza se ainda nao ha nenhum outro material separado (primeiro bip).
+        sc_lookup(rs_primeiro, "SELECT COUNT(*)
+                                FROM mro_task_materials tm
+                                WHERE tm.task_id = $var_task_id
+                                  AND tm.is_applied IS NOT TRUE
+                                  AND tm.separated_at IS NOT NULL");
+        $var_qtd_sep_agora = !empty({rs_primeiro}) ? (int){rs_primeiro[0][0]} : 0;
+
+        if ($var_qtd_sep_agora == 1) {
+            // Primeiro material bipado: se o pacote ainda nao foi iniciado, marca IN_PROGRESS
+            sc_lookup(rs_pack_ini, "SELECT COALESCE(provider_pack_status, '') FROM mro_tasks WHERE task_id = $var_task_id");
+            $var_pack_ini = !empty({rs_pack_ini}) ? trim({rs_pack_ini[0][0]}) : '';
+
+            if (empty($var_pack_ini) || $var_pack_ini == 'PENDING') {
+                sc_exec_sql("UPDATE mro_tasks
+                             SET provider_pack_status = 'IN_PROGRESS'
+                             WHERE task_id = $var_task_id");
+            }
+        }
+
         sc_log_add("provedoria_separacao", "Material $var_pn da task $var_task_id separado por $usuario_logado");
 
         echo json_encode(['status' => 'success', 'msg' => "Material $var_pn separado com sucesso!", 'ja_separado' => false]); die();
     }
 
     // ---------------------------------------------------------
-    // AÇÃO 3: FINALIZAR SEPARACAO (botao)
+    // AÇÃO 3: FINALIZAR SEPARACAO (3 tipos de pacote)
+    // MRO-133: o FINALIZAR agora registra a decisao da provedoria
+    // no mro_task_history e no provider_pack_status (campo forte).
+    //   FINALIZAR             -> 100% separado (COMPLETED)
+    //   FINALIZAR_PARTIAL_OK  -> Obj 01: adiantar p/ mecanica (PARTIAL_OK)
+    //   FINALIZAR_PARTIAL_DIVERG -> Obj 02: divergencia/falta (PARTIAL_DIVERGENCE)
     // ---------------------------------------------------------
-    if ($action == 'FINALIZAR') {
+    if (in_array($action, array('FINALIZAR', 'FINALIZAR_PARTIAL_OK', 'FINALIZAR_PARTIAL_DIVERG'))) {
         $var_task_id = isset($_POST['task_id']) ? (int)$_POST['task_id'] : 0;
 
         if ($var_task_id <= 0) {
@@ -267,14 +413,58 @@ if (isset($_POST['action_prov'])) {
                         AND COALESCE(tm.committed_qty, 0) >= tm.planned_qty";
         sc_lookup(rs_count, $sql_count);
 
-        $var_pend = !empty({rs_count}) ? (int){rs_count[0][0]} : 0;
+        $var_pend  = !empty({rs_count}) ? (int){rs_count[0][0]} : 0;
         $var_total = !empty({rs_count}) ? (int){rs_count[0][1]} : 0;
+        $var_sep   = $var_total - $var_pend;
 
-        if ($var_pend > 0) {
-            echo json_encode(['status' => 'warning', 'msg' => "Ainda existem $var_pend material(is) pendente(s) de $var_total. Separe todos antes de finalizar o pacote."]); die();
+        // Trava de integridade: FINALIZAR (completo) exige 100% separado
+        if ($action == 'FINALIZAR' && $var_pend > 0) {
+            echo json_encode(['status' => 'warning', 'msg' => "Ainda existem $var_pend material(is) pendente(s) de $var_total. Separe todos antes de finalizar o pacote completo."]); die();
         }
 
-        echo json_encode(['status' => 'success', 'msg' => "Pacote da JIC finalizado! Todos os $var_total materiais foram separados e o saco pode seguir para o hangar."]); die();
+        // Decisao do pacote conforme a acao clicada
+        $var_pack_status = 'COMPLETED';
+        $var_action_his  = 'PACK_FINALIZED';
+        $var_block_mat   = 'false';
+        $var_msg_ok      = "Pacote da JIC finalizado! Todos os $var_total materiais foram separados e o saco pode seguir para o hangar.";
+        $var_remarks     = "Pacote completo: $var_sep de $var_total materiais separados.";
+        $var_prox_acao   = "Acesse a tela Liberação (grid_provedoria_release) e clique em LIBERAÇÃO COMPLETA para liberar a JIC para o hangar.";
+
+        if ($action == 'FINALIZAR_PARTIAL_OK') {
+            $var_pack_status = 'PARTIAL_OK';
+            $var_action_his  = 'PACK_PARTIAL_OK';
+            $var_msg_ok      = "Pacote parcial (Obj 01) registrado: $var_sep de $var_total separados, sem divergência.";
+            $var_remarks     = "Parcial Obj 01 (adiantar trabalho): $var_sep de $var_total separados, sem divergencia - caixa verde mantida.";
+            $var_prox_acao   = "Acesse a tela Liberação (grid_provedoria_release) e clique em LIBERAÇÃO PARCIAL para criar os assignments e adiantar o trabalho à mecânica. Depois volte a este terminal e continue separando o restante.";
+        }
+
+        if ($action == 'FINALIZAR_PARTIAL_DIVERG') {
+            $var_pack_status = 'PARTIAL_DIVERGENCE';
+            $var_action_his  = 'PACK_PARTIAL_DIVERGENCE';
+            $var_block_mat   = 'true';
+            $var_msg_ok      = "Pacote parcial (Obj 02) registrado: $var_sep de $var_total separados. Divergência/falta de material informada.";
+            $var_remarks     = "Parcial Obj 02 (divergencia/falta de material): $var_sep de $var_total separados - caixa vermelha acesa, aguardando conferencia da programacao.";
+            $var_prox_acao   = "Acesse a tela Liberação (grid_provedoria_release) e clique em ENVIAR PARA PROGRAMAÇÃO para encaminhar a divergência à programação.";
+        }
+
+        // Atualiza o campo forte de andamento + sincroniza a flag visual
+        // MRO-133: o bip NAO altera o status_code — apenas sinaliza a divergencia
+        // (provider_pack_status = PARTIAL_DIVERGENCE + caixa vermelha). A mudanca
+        // para DIVERGENCE_PROVIDER acontece na grid_provedoria_release (botao
+        // "Enviar para Programacao"), que cria assignments se houve separacao.
+        $sql_upd = "UPDATE mro_tasks
+                    SET provider_pack_status = '$var_pack_status',
+                        is_blocked_material = $var_block_mat
+                    WHERE task_id = $var_task_id";
+        sc_exec_sql($sql_upd);
+
+        // Auditoria no historico da task
+        sc_exec_sql("INSERT INTO mro_task_history (task_id, action_taken, user_login, remarks)
+                     VALUES ($var_task_id, '$var_action_his', '" . addslashes($usuario_logado) . "', '" . addslashes($var_remarks) . "')");
+
+        sc_log_add("provedoria_finalizar", $var_remarks . " Task " . $var_task_id . " por " . $usuario_logado);
+
+        echo json_encode(['status' => 'success', 'msg' => $var_msg_ok, 'proxima_acao' => $var_prox_acao]); die();
     }
 }
 ?>
@@ -324,7 +514,7 @@ if (isset($_POST['action_prov'])) {
 
     <div class="form-group">
         <label>1. JIC (Bipe o código)</label>
-        <input type="text" id="field_jic" class="mro-field" placeholder="Bipe ou digite o código da JIC..." autocomplete="off">
+        <input type="text" id="field_jic" class="mro-field" placeholder="Bipe o código da JIC ou o código de barras do Pack..." autocomplete="off">
     </div>
 
     <button type="button" class="btn-mro btn-primary" onclick="carregarJIC()" style="margin-bottom: 15px;">
@@ -348,9 +538,18 @@ if (isset($_POST['action_prov'])) {
 
     <div id="statusArea"></div>
 
-    <button type="button" class="btn-mro btn-success" id="btn_finalizar" style="display: none; margin-top: 15px;" onclick="finalizarSeparacao()">
-        <i class="fa-solid fa-box-archive"></i> Finalizar Separação (Pacote)
-    </button>
+    <div id="grupo_finalizar" style="display: none; margin-top: 15px;">
+        <!-- MRO-133: 3 tipos de pacote -->
+        <button type="button" class="btn-mro btn-success" id="btn_finalizar_completo" style="margin-bottom: 8px;" onclick="finalizarCompleto()">
+            <i class="fa-solid fa-box-archive"></i> Finalizar Separação (Pacote Completo)
+        </button>
+        <button type="button" class="btn-mro btn-primary" id="btn_finalizar_ok" style="margin-bottom: 8px;" onclick="finalizarParcialOk()">
+            <i class="fa-solid fa-play"></i> Finalizar Parcial (adiantar p/ mecânica)
+        </button>
+        <button type="button" class="btn-mro btn-warning" id="btn_finalizar_diverg" style="margin-bottom: 8px; background:#fd7e14;" onclick="finalizarParcialDiverg()">
+            <i class="fa-solid fa-triangle-exclamation"></i> Finalizar Parcial (divergência / falta material)
+        </button>
+    </div>
     <button type="button" class="btn-mro btn-secondary" style="margin-top: 10px;" onclick="limparSessao()">
         <i class="fa-solid fa-broom"></i> Limpar / Nova JIC
     </button>
@@ -400,11 +599,11 @@ if (isset($_POST['action_prov'])) {
                     $('#group_material').show();
                     $('#field_material').prop('disabled', false).val('').focus();
                     $('#btn_enter_material').prop('disabled', false);
-                    $('#btn_finalizar').show();
+                    mostrarBotoesFinalizar(res.tudo_separado, res.ja_teve_parcial);
                     $('#statusArea').html("<span style='color:#198754;'>" + res.separados + " de " + res.total + " separados.</span>");
                     // MRO-126: avisa se a JIC ja foi totalmente separada
                     if (res.tudo_separado) {
-                        $('#statusArea').html("<span style='color:#fd7e14;'><i class='fa-solid fa-circle-check'></i> Atenção: todos os materiais desta JIC já foram separados. Pacote pronto para o hangar.</span>");
+                        $('#statusArea').html("<span style='color:#fd7e14;'><i class='fa-solid fa-circle-check'></i> Atenção: todos os materiais desta JIC já foram separados. Finalize o pacote completo para o hangar.</span>");
                     }
                 } else if (res.status === 'multiplas') {
                     // Mesma JIC em varios projetos: monta lista de escolha
@@ -419,7 +618,7 @@ if (isset($_POST['action_prov'])) {
                     $('#listaMateriais').html(opts);
                     $('#group_material').hide();
                     $('#btn_enter_material').prop('disabled', true);
-                    $('#btn_finalizar').hide();
+                    $('#grupo_finalizar').hide();
                     $('#statusArea').html('');
                 } else {
                     currentTaskId = null;
@@ -427,6 +626,29 @@ if (isset($_POST['action_prov'])) {
                 }
             }
         });
+    }
+
+    // MRO-133: exibe os botoes de finalizar conforme a separacao e o estado da JIC.
+    // jaTeveParcial = true quando a JIC ja passou por liberacao parcial p/ mecânica
+    // (RELEASE_PARTIAL / PROVIDER_CONTINUE) — o "Parcial Obj 01 (adiantar)" some,
+    // pois a mecânica ja foi adiantada; so o "Parcial Obj 02 (divergencia)" aparece.
+    function mostrarBotoesFinalizar(tudoSeparado, jaTeveParcial) {
+        $('#grupo_finalizar').show();
+        if (tudoSeparado) {
+            $('#btn_finalizar_completo').show();
+            $('#btn_finalizar_ok').hide();
+            $('#btn_finalizar_diverg').hide();
+        } else {
+            $('#btn_finalizar_completo').hide();
+            // Obj 01 (adiantar) so aparece se ainda NAO houve parcial
+            if (jaTeveParcial) {
+                $('#btn_finalizar_ok').hide();
+            } else {
+                $('#btn_finalizar_ok').show();
+            }
+            // Obj 02 (divergencia) sempre disponivel (pode surgir nova divergencia)
+            $('#btn_finalizar_diverg').show();
+        }
     }
 
     function carregarJICPorId(taskId) {
@@ -445,11 +667,11 @@ if (isset($_POST['action_prov'])) {
                     $('#group_material').show();
                     $('#field_material').prop('disabled', false).val('').focus();
                     $('#btn_enter_material').prop('disabled', false);
-                    $('#btn_finalizar').show();
+                    mostrarBotoesFinalizar(res.tudo_separado, res.ja_teve_parcial);
                     $('#statusArea').html("<span style='color:#198754;'>" + res.separados + " de " + res.total + " separados.</span>");
                     // MRO-126: avisa se a JIC ja foi totalmente separada
                     if (res.tudo_separado) {
-                        $('#statusArea').html("<span style='color:#fd7e14;'><i class='fa-solid fa-circle-check'></i> Atenção: todos os materiais desta JIC já foram separados. Pacote pronto para o hangar.</span>");
+                        $('#statusArea').html("<span style='color:#fd7e14;'><i class='fa-solid fa-circle-check'></i> Atenção: todos os materiais desta JIC já foram separados. Finalize o pacote completo para o hangar.</span>");
                     }
                 } else {
                     currentTaskId = null;
@@ -484,7 +706,22 @@ if (isset($_POST['action_prov'])) {
         });
     }
 
-    function finalizarSeparacao() {
+    // MRO-133: 3 tipos de finalizacao (completa / parcial OK / parcial divergencia)
+    // Confirmacao de acao para evitar clique errado.
+    function finalizarCompleto() {
+        var confirma = confirm("Finalizar PACOTE COMPLETO?\n\nTodos os materiais desta JIC foram separados e o pacote pode seguir para o hangar.\n\nConfirma?");
+        if (confirma) { finalizarPacote('FINALIZAR'); }
+    }
+    function finalizarParcialOk() {
+        var confirma = confirm("Finalizar PARCIAL (adiantar para a mecânica)?\n\nObjetivo 01: os materiais já separados seguem para o hangar e a mecânica pode começar.\nVocê continua separando o restante depois.\n\nConfirma?");
+        if (confirma) { finalizarPacote('FINALIZAR_PARTIAL_OK'); }
+    }
+    function finalizarParcialDiverg() {
+        var confirma = confirm("Finalizar PARCIAL COM DIVERGÊNCIA / FALTA DE MATERIAL?\n\nObjetivo 02: a JIC ficará aguardando conferência da PROGRAMAÇÃO.\nVocê NÃO poderá bipar mais esta JIC até a programação corrigir\nos materiais e rodar a Regra Mestra de Liberação.\n\nConfirma?");
+        if (confirma) { finalizarPacote('FINALIZAR_PARTIAL_DIVERG'); }
+    }
+
+    function finalizarPacote(acao) {
         if (!currentTaskId) { return; }
 
         $('#statusArea').html("<span style='color:#6c757d;'><i class='fa-solid fa-spinner fa-spin'></i> Verificando pacote...</span>");
@@ -492,11 +729,21 @@ if (isset($_POST['action_prov'])) {
         $.ajax({
             type: "POST",
             url: "",
-            data: { action_prov: 'FINALIZAR', task_id: currentTaskId },
+            data: { action_prov: acao, task_id: currentTaskId },
             dataType: "json",
             success: function (res) {
                 if (res.status === 'success') {
-                    $('#statusArea').html("<span style='color:#198754;'><i class='fa-solid fa-circle-check'></i> " + res.msg + "</span>");
+                    var html = "<span style='color:#198754;'><i class='fa-solid fa-circle-check'></i> " + res.msg + "</span>";
+                    // MRO-133: orienta o provedor sobre a proxima acao, que acontece
+                    // na grid_provedoria_release (Liberacao Completa / Parcial / Divergencia)
+                    if (res.proxima_acao) {
+                        html += "<div style='margin-top:10px; background:#cfe2ff; border:1px solid #0d6efd; border-radius:4px; padding:10px 12px; text-align:left; font-size:13px; color:#0a4a8f;'>" +
+                                "<i class='fa-solid fa-circle-info'></i> <strong style='text-transform:uppercase;'>Próxima ação:</strong><br>" +
+                                res.proxima_acao + "</div>";
+                    }
+                    $('#statusArea').html(html);
+                    // Registra o pacote: esconde os botoes de finalizar (decisao ja tomada)
+                    $('#grupo_finalizar').hide();
                 } else {
                     $('#statusArea').html("<span style='color:#fd7e14;'>" + res.msg + "</span>");
                 }
@@ -512,7 +759,7 @@ if (isset($_POST['action_prov'])) {
         $('#group_material').hide();
         $('#infoJIC').hide();
         $('#listaMateriais').html('<li style="color:#6c757d; text-align:center; padding-top:20px;">Aguardando leitura da JIC...</li>');
-        $('#btn_finalizar').hide();
+        $('#grupo_finalizar').hide();
         $('#statusArea').html('');
     }
 </script>

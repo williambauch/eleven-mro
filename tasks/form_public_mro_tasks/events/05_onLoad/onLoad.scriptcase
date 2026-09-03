@@ -38,6 +38,17 @@ if (!empty($ids_brutos)) {
 mExibirCardStatus();
 
 // ====================================================================
+// MRO-133: Nota de divergência da provedoria (provider_divergence_note)
+// O campo esta configurado como label (somente leitura) no form.
+// Se estiver vazio (sem divergencia registrada), oculta a exibicao.
+// ====================================================================
+if (empty({provider_divergence_note})) {
+    sc_field_display({provider_divergence_note}, 'off');
+} else {
+    sc_field_display({provider_divergence_note}, 'on');
+}
+
+// ====================================================================
 // CONTROLE VISUAL DE BLOCOS E CAMPOS
 // ====================================================================
 
@@ -138,6 +149,14 @@ if (!empty({is_nrc})) {
             sc_btn_display('update', 'on'); // update
         }
 
+    } elseif ({status_code} == 'DIVERGENCE_PROVIDER') {
+        // MRO-133: JIC com divergência de material enviada p/ programação.
+        // SOMENTE a programação pode editar (corrigir materiais) — o update
+        // fica restrito ao perfil PROGRAMACAO.
+        if (in_array('PROGRAMACAO', $meus_grupos)) {
+            sc_btn_display('update', 'on'); // update — somente programação
+        }
+
     } elseif ({status_code} == 'PENDING_OA') {
 
         // FASE 5: AGUARDANDO CLIENTE
@@ -183,9 +202,18 @@ if (empty({is_nrc})) {
     if ({status_code} == 'DRAFT' && [usr_login] == {created_by}) {
         sc_btn_display('delete', 'on');
     }
-    
+
+    // MRO-133: DIVERGENCE_PROVIDER — SOMENTE programação pode editar a task
+    // (corrigir materiais antes de rodar a Regra Mestra de Liberação).
+    if ({status_code} == 'DIVERGENCE_PROVIDER') {
+        sc_btn_display('new', 'off');
+        sc_btn_display('delete', 'off');
+        if (in_array('PROGRAMACAO', $meus_grupos)) {
+            sc_btn_display('update', 'on'); // update — somente programação
+        }
+    }
     // Update liberado na maioria dos status, exceto RELEASED (ja processado)
-    if ({status_code} != 'RELEASED' && {status_code} != 'COMPLETED' && {status_code} != 'CANCELLED' && {status_code} != 'PENDING_PROVIDER') {
+    elseif ({status_code} != 'RELEASED' && {status_code} != 'COMPLETED' && {status_code} != 'CANCELLED' && {status_code} != 'PENDING_PROVIDER') {
         sc_btn_display('update', 'on');
     }
 }

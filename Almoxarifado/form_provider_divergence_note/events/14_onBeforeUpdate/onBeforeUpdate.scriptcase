@@ -1,0 +1,32 @@
+<?php
+
+// ====================================================================
+// onBeforeUpdate do form_provider_divergence_note
+// Auditoria: registra no mro_task_history se a nota foi INSERIDA
+// (campo estava vazio no banco antes do update) ou ATUALIZADA.
+// O form so executa UPDATE — nao existe insert nativo.
+// NAO grava o texto completo da nota (evita erro de aspas e poluicao).
+// ====================================================================
+
+$var_task_id = (int){task_id};
+$var_user    = [usr_login];
+
+if ($var_task_id > 0) {
+    // Consulta o valor ATUAL do campo no banco (antes do update)
+    sc_lookup(rs_note_atual, "SELECT COALESCE(provider_divergence_note, '') FROM mro_tasks WHERE task_id = " . $var_task_id);
+
+    $var_note_banco = !empty({rs_note_atual}) ? trim({rs_note_atual[0][0]}) : '';
+
+    if ($var_note_banco == '') {
+        // Primeira nota (campo estava vazio): registra como insercao
+        $var_acao = 'PROVIDER_DIVERGENCE_NOTE';
+        $var_rem  = 'Nota de divergencia INSERIDA pela provedoria.';
+    } else {
+        // Alteracao de nota existente: registra como atualizacao
+        $var_acao = 'PROVIDER_DIVERGENCE_NOTE_UPD';
+        $var_rem  = 'Nota de divergencia ATUALIZADA pela provedoria.';
+    }
+
+    sc_exec_sql("INSERT INTO mro_task_history (task_id, action_taken, user_login, remarks)
+                 VALUES (" . $var_task_id . ", '" . $var_acao . "', '" . addslashes($var_user) . "', '" . $var_rem . "')");
+}

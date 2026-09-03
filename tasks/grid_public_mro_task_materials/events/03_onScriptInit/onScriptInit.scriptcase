@@ -1,38 +1,72 @@
 <?php
 
+// ====================================================================
 // MRO-121: Se a task esta em status final ou liberado (RELEASED),
 // desativa os botoes de edicao/exclusao — o trabalho ja foi distribuido.
+// MRO-133: somente PROGRAMACAO e PLANEJAMENTO podem incluir/editar/excluir
+// materiais desta grid. Demais grupos (provedoria, mecanico, compras etc.)
+// continuam vendo os materiais e os badges de situacao, sem botoes de acao.
+// ====================================================================
 
-$var_task_id = (int)[task_id];
+// Traducao dos grupos da sessao (id -> nome), padrao usado no projeto
+$ids_brutos = is_array([usr_groups]) ? implode(',', [usr_groups]) : [usr_groups];
+$ids_brutos = str_replace(' ', '', $ids_brutos);
 
-if ($var_task_id > 0) {
-    sc_lookup(rs_status_task, "SELECT status_code FROM mro_tasks WHERE task_id = " . $var_task_id);
+$meus_grupos = [];
 
-    if (!empty({rs_status_task})) {
-        $var_status_task = {rs_status_task[0][0]};
+if (!empty($ids_brutos)) {
+    sc_lookup(rs_grupos, "SELECT description FROM sec_groups WHERE group_id IN ($ids_brutos)");
+    if (!empty({rs_grupos})) {
+        foreach ({rs_grupos} as $grupo) {
+            $meus_grupos[] = strtoupper(trim($grupo[0]));
+        }
+    }
+}
 
-        // Status em que os materiais nao podem mais ser alterados
-        $var_status_bloqueados = [
-            'RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED',
-            'PENDING_HANDOVER', 'SUPSIG', 'CLOSED', 'APPROVED'
-        ];
+// MRO-133: so quem pertence a PROGRAMACAO ou PLANEJAMENTO edita materiais
+$var_pode_editar = (in_array('PROGRAMACAO', $meus_grupos) || in_array('PLANEJAMENTO', $meus_grupos));
 
-        if (in_array($var_status_task, $var_status_bloqueados)) {
-            sc_btn_display('new', 'off');
-            sc_btn_display('update', 'off');
-            sc_btn_display('delete', 'off');
+if (!$var_pode_editar) {
+    sc_btn_display('new', 'off');
+    sc_btn_display('update', 'off');
+    sc_btn_display('delete', 'off');
 
-            sc_btn_disabled('new', 'on');
-            sc_btn_disabled('update', 'on');
-            sc_btn_disabled('delete', 'on');
-        } else {
-            sc_btn_display('new', 'on');
-            sc_btn_display('update', 'on');
-            sc_btn_display('delete', 'on');
+    sc_btn_disabled('new', 'on');
+    sc_btn_disabled('update', 'on');
+    sc_btn_disabled('delete', 'on');
+} else {
+    // Usuario com permissao: aplica a regra de status bloqueado (MRO-121)
+    $var_task_id = (int)[task_id];
 
-            sc_btn_disabled('new', 'off');
-            sc_btn_disabled('update', 'off');
-            sc_btn_disabled('delete', 'off');
+    if ($var_task_id > 0) {
+        sc_lookup(rs_status_task, "SELECT status_code FROM mro_tasks WHERE task_id = " . $var_task_id);
+
+        if (!empty({rs_status_task})) {
+            $var_status_task = {rs_status_task[0][0]};
+
+            // Status em que os materiais nao podem mais ser alterados
+            $var_status_bloqueados = [
+                'RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED',
+                'PENDING_HANDOVER', 'SUPSIG', 'CLOSED', 'APPROVED'
+            ];
+
+            if (in_array($var_status_task, $var_status_bloqueados)) {
+                sc_btn_display('new', 'off');
+                sc_btn_display('update', 'off');
+                sc_btn_display('delete', 'off');
+
+                sc_btn_disabled('new', 'on');
+                sc_btn_disabled('update', 'on');
+                sc_btn_disabled('delete', 'on');
+            } else {
+                sc_btn_display('new', 'on');
+                sc_btn_display('update', 'on');
+                sc_btn_display('delete', 'on');
+
+                sc_btn_disabled('new', 'off');
+                sc_btn_disabled('update', 'off');
+                sc_btn_disabled('delete', 'off');
+            }
         }
     }
 }

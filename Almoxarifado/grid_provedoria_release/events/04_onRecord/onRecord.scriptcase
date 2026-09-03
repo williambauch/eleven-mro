@@ -8,10 +8,18 @@
 // ====================================================================
 
 // Icone de Material (gate principal da provedoria)
-if ({is_blocked_material} == 't' || {is_blocked_material} == 1) {
-    {btn_mat} = "<i class='fa-solid fa-box-open' style='color:#dc3545; font-size:16px;' title='Bloqueio de Material'></i>";
+// A flag is_blocked_material e controlada por COMPRAS (importacao de
+// empenhos sem status) e PROGRAMACAO (falta de material reportada ou
+// alternada manualmente na grid_public_mro_tasks). A provedoria apenas
+// confirma a disponibilidade ao liberar.
+// MRO-133: provider_pack_status = PARTIAL_DIVERGENCE ou status
+// DIVERGENCE_PROVIDER -> JIC aguardando conferencia da programacao (travada)
+if ({provider_pack_status} == 'PARTIAL_DIVERGENCE' || {status_code} == 'DIVERGENCE_PROVIDER') {
+    {btn_mat} = "<i class='fa-solid fa-box-open' style='color:#dc3545; font-size:16px;' title='Divergência de material registrada - aguardando conferência da programação. JIC travada até a programação corrigir os materiais e rodar a Regra Mestra de Liberação.'></i>";
+} elseif ({is_blocked_material} == 't' || {is_blocked_material} == 1) {
+    {btn_mat} = "<i class='fa-solid fa-box-open' style='color:#dc3545; font-size:16px;' title='Material bloqueado: pendência registrada por Compras/Programação (empenho sem status ou falta de material) - liberar preferencialmente quando o material estiver disponível'></i>";
 } else {
-    {btn_mat} = "<i class='fa-solid fa-box-open' style='color:#198754; font-size:16px;' title='Material OK'></i>";
+    {btn_mat} = "<i class='fa-solid fa-box-open' style='color:#198754; font-size:16px;' title='Material liberado: sem pendência registrada por outros setores como Compras/Programação/Mecânica'></i>";
 }
 
 // Icone de bloqueio por predecessora
@@ -25,11 +33,11 @@ $var_predecessor_auto = (!empty({is_blocked_predecessor}) && ({is_blocked_predec
 $var_status_linha = {status_code};
 
 if ($var_predecessor_manual) {
-    {btn_predecessor} = "<span data-blocked='1' data-status='$var_status_linha'><i class='fa-solid fa-ban' style='color:#f9a825; font-size:16px;' title='Bloqueio manual de predecessora'></i></span>";
+    {btn_predecessor} = "<span data-blocked='1' data-status='$var_status_linha'><i class='fa-solid fa-ban' style='color:#f9a825; font-size:16px;' title='Bloqueio manual: liberação impedida pelo planejador - verificar com o planejamento antes de liberar'></i></span>";
 } elseif ($var_predecessor_auto) {
-    {btn_predecessor} = "<span data-blocked='1' data-status='$var_status_linha'><i class='fa-solid fa-ban' style='color:#c62828; font-size:16px;' title='Bloqueada por tarefa predecessora'></i></span>";
+    {btn_predecessor} = "<span data-blocked='1' data-status='$var_status_linha'><i class='fa-solid fa-ban' style='color:#c62828; font-size:16px;' title='Predecessora pendente: existe tarefa anterior não concluída - liberação automaticamente bloqueada'></i></span>";
 } else {
-    {btn_predecessor} = "<span data-blocked='0' data-status='$var_status_linha'><i class='fa-solid fa-ban' style='color:#ced4da; font-size:16px;' title='Sem bloqueio de predecessora'></i></span>";
+    {btn_predecessor} = "<span data-blocked='0' data-status='$var_status_linha'><i class='fa-solid fa-ban' style='color:#ced4da; font-size:16px;' title='Sem bloqueio de predecessora: liberação não impedida'></i></span>";
 }
 
 // Badge de status (cor, icone, label vindos de mro_sys_status)
@@ -108,4 +116,41 @@ if ($var_total > 0) {
     }
 } else {
     {ver_pct_seprado} = "<span style='color:#6c757d; font-size:11px;'>Sem materiais</span>";
+}
+
+// ====================================================================
+// MRO-133: Define o estado do botão AJAX btn_barra_liberacao
+// conforme o status da JIC, o provider_pack_status e os bloqueios na linha:
+//   - DIVERGENCE_PROVIDER   -> oculto (JIC JÁ ENVIADA p/ programação,
+//     fica na fila apenas para acompanhamento — sem ações RELEASED/RELEASE_PARTIAL)
+//   - PARTIAL_DIVERGENCE    -> state_divergence (ação "Enviar p/ Programação")
+//   - Predecessora bloqueada -> oculto (não pode liberar TOTAL nem PARCIAL;
+//     o servidor também bloqueia via fn_liberar_task_para_execucao)
+//   - RELEASE_PARTIAL       -> state_released (Liberação Completa): a parcial JÁ foi
+//     feita (assignments criados). O que resta é COMPLETAR quando 100% separado.
+//     Clicar "Parcial" de novo seria inócuo (sem efeito).
+//   - demais (PENDING_PROVIDER, PROVIDER_CONTINUE...) -> state_released
+// ====================================================================
+sc_actionbar_show("btn_barra_liberacao");
+
+if ({status_code} == 'DIVERGENCE_PROVIDER') {
+    // JIC já enviada — apenas acompanhamento (sem ação de liberação)
+    sc_actionbar_hide("btn_barra_liberacao");
+} elseif ({provider_pack_status} == 'PARTIAL_DIVERGENCE') {
+    // Divergência registrada, ainda não enviada — ação "Enviar p/ Programação"
+    sc_actionbar_state("btn_barra_liberacao", "state_divergence");
+} elseif ($var_predecessor_manual || $var_predecessor_auto) {
+    // Predecessora bloqueada (manual ou automática): liberação impedida
+    sc_actionbar_hide("btn_barra_liberacao");
+} elseif ({status_code} == 'PENDING_PROVIDER' && {provider_pack_status} == 'PARTIAL_OK') {
+    // Bip finalizou o parcial (Obj 01 - adiantar mecânica), mas a grid AINDA não
+    // liberou: pode fazer a Liberação PARCIAL (cria assignments e vira RELEASE_PARTIAL)
+    sc_actionbar_state("btn_barra_liberacao", "state_partial");
+} elseif ({provider_pack_status} == 'COMPLETED') {
+    // Pacote CONFIRMADO no bip (100% + "Finalizar Separação") — Liberação Completa
+    sc_actionbar_state("btn_barra_liberacao", "state_released");
+} else {
+    // PENDING / IN_PROGRESS (ainda separando) ou RELEASE_PARTIAL sem COMPLETED:
+    // não há ação de liberação disponível — desabilitado
+    sc_actionbar_disable("btn_barra_liberacao");
 }

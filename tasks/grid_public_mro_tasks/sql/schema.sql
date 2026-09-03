@@ -60,6 +60,8 @@ SELECT
     is_blocked_predecessor,
     is_predecessor_manual,
     pending_id,
+    provider_pack_status as provider_pack_status,
+    concat(task_code, ' - ' , task_name) as task_description,
     EXISTS (
         SELECT 1
         FROM mro_task_materials tm

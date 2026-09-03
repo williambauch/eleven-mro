@@ -1,8 +1,0 @@
-<?php
-
-$total_selecionado = $this->count_all;
-
-$mensagem = "Liberação concluída!<br><br>";
-$mensagem .= "As JICs em <b>PENDING_PROVIDER</b> foram liberadas para o hangar (RELEASED), a flag de material foi desmarcada e os assignments foram criados no Painel do Supervisor.";
-
-[glo_aviso_run] = $mensagem;

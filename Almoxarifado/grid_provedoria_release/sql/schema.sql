@@ -12,6 +12,7 @@ SELECT
     t.is_blocked_material AS is_blocked_material,
     t.is_blocked_predecessor AS is_blocked_predecessor,
     t.is_predecessor_manual AS is_predecessor_manual,
+    t.provider_pack_status AS provider_pack_status,
     (
         SELECT COUNT(*)
         FROM mro_task_materials tm
@@ -54,6 +55,5 @@ SELECT
 ), 1
     ) AS pct_separado
 FROM public.mro_tasks t
-WHERE t.status_code = 'PENDING_PROVIDER'
-  AND t.is_blocked_material IS NOT TRUE
+WHERE t.status_code IN ('PENDING_PROVIDER', 'RELEASE_PARTIAL', 'DIVERGENCE_PROVIDER')
 ORDER BY pct_separado DESC, t.task_code

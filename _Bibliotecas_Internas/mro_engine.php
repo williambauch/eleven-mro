@@ -288,12 +288,21 @@ function fn_criar_assignments_por_skill($v_task_id, $v_projeto_atual)
 //   $v_status            - status_code atual da tarefa
 //   $v_is_blocked_pred   - flag de bloqueio por predecessora ('t'/'f'/bool)
 //   $v_origem            - 'PLANEJADOR' (grid geral) ou 'PROVEDORIA' (gated process)
-function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, $v_is_blocked_pred = false, $v_origem = 'PLANEJADOR')
+//   $v_tipo_liberacao    - 'TOTAL' (RELEASED) ou 'PARCIAL' (RELEASE_PARTIAL) — MRO-133
+//                          usado somente quando origem PROVEDORIA
+function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, $v_is_blocked_pred = false, $v_origem = 'PLANEJADOR', $v_tipo_liberacao = 'TOTAL')
 {
     $v_task_id         = (int)$v_task_id;
     $v_projeto_atual   = (int)$v_projeto_atual;
     $v_origem          = addslashes($v_origem);
+    $v_tipo_liberacao  = strtoupper(addslashes($v_tipo_liberacao));
     $var_user_logado   = [usr_login];
+
+    // ====================================================================
+    // MRO-133: busca o estado atual do pacote da provedoria (campo forte)
+    // ====================================================================
+    sc_lookup(rs_pack_atual, "SELECT COALESCE(provider_pack_status, '') FROM mro_tasks WHERE task_id = " . $v_task_id);
+    $var_pack_atual = !empty({rs_pack_atual}) ? trim({rs_pack_atual[0][0]}) : '';
 
     // ====================================================================
     // 1. BLOQUEIO POR PREDECESSORA
@@ -305,8 +314,49 @@ function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, 
 
     // ====================================================================
     // 2. CRITICA DE STATUS: so libera nos status planejados
+    //    MRO-133: provedoria libera de PENDING_PROVIDER (total) ou
+    //    RELEASE_PARTIAL (parcial/complemento) — nao sao status de planejamento.
+    //    MRO-133: programação resolvendo PARTIAL_DIVERGENCE / DIVERGENCE_PROVIDER
+    //    aceita a fila da provedoria.
     // ====================================================================
-    if (!in_array($v_status, array('PLANNING', 'NOT_STARTED', 'PLANNED', 'APPROVED'))) {
+    if ($v_origem == 'PROVEDORIA') {
+        if (!in_array($v_status, array('PENDING_PROVIDER', 'RELEASE_PARTIAL'))) {
+            sc_error_message("A tarefa ID $v_task_id não pode ser liberada pela provedoria no status atual (" . $v_status . ").");
+            sc_error_exit();
+        }
+        // JIC aguardando conferência da programação não pode ser liberada pela provedoria
+        if ($var_pack_atual == 'PARTIAL_DIVERGENCE' || $v_status == 'DIVERGENCE_PROVIDER') {
+            sc_error_message("A tarefa ID $v_task_id está aguardando conferência da programação (divergência de material). Liberação bloqueada até a programação resolver.");
+            sc_error_exit();
+        }
+        // MRO-133: LIBERAÇÃO COMPLETA (TOTAL) pela provedoria exige 100% dos
+        // materiais separados no bip. A liberação PARCIAL NAO exige (é justamente
+        // para liberar com separacao parcial). Origem PLANEJADOR nao passa aqui
+        // (programacao pode liberar sem passar pelo bip).
+        if ($v_tipo_liberacao == 'TOTAL') {
+            sc_lookup(rs_pend_mats, "SELECT COUNT(*)
+                                     FROM mro_task_materials tm
+                                     JOIN mro_materials m ON m.material_id = tm.material_id
+                                     WHERE tm.task_id = $v_task_id
+                                       AND tm.is_applied IS NOT TRUE
+                                       AND (m.is_blocking_task IS TRUE OR m.is_blocking_task IS NULL)
+                                       AND COALESCE(tm.committed_qty, 0) >= tm.planned_qty
+                                       AND tm.separated_at IS NULL");
+
+            $var_pend_mats = !empty({rs_pend_mats}) ? (int){rs_pend_mats[0][0]} : 0;
+
+            if ($var_pend_mats > 0) {
+                sc_error_message("Liberação completa bloqueada: a JIC ID $v_task_id ainda possui $var_pend_mats material(is) pendente(s) de separação. Separe todos os materiais no Bip de Saída antes de liberar.");
+                sc_error_exit();
+            }
+        }
+    } elseif ($var_pack_atual == 'PARTIAL_DIVERGENCE' || $v_status == 'DIVERGENCE_PROVIDER') {
+        // Programação resolvendo a divergência: aceita a fila da provedoria
+        if (!in_array($v_status, array('PENDING_PROVIDER', 'RELEASE_PARTIAL', 'DIVERGENCE_PROVIDER'))) {
+            sc_error_message("A tarefa ID $v_task_id não pode ser liberada no status atual (" . $v_status . ").");
+            sc_error_exit();
+        }
+    } elseif (!in_array($v_status, array('PLANNING', 'NOT_STARTED', 'PLANNED', 'APPROVED'))) {
         sc_error_message("A tarefa ID $v_task_id não pode ser liberada no status atual (" . $v_status . ").");
         sc_error_exit();
     }
@@ -401,26 +451,97 @@ function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, 
     $var_tem_material = (!empty({rs_tem_material}) && (int){rs_tem_material[0][0]} > 0);
 
     // ====================================================================
-    // 3. ATUALIZA O STATUS (PENDING_PROVIDER ou RELEASED)
+    // 3. ATUALIZA O STATUS (PENDING_PROVIDER, RELEASE_PARTIAL ou RELEASED)
+    //    MRO-133: provedoria pode liberar TOTAL (RELEASED) ou PARCIAL
+    //    (RELEASE_PARTIAL — cria assignments mas JIC continua aguardando material).
+    //    MRO-133: programação resolvendo divergência (PARTIAL_DIVERGENCE ou
+    //    status DIVERGENCE_PROVIDER):
+    //      - com material bloqueante -> devolve p/ provedoria (PROVIDER_CONTINUE)
+    //      - sem material            -> RELEASED (RESOLVED_BY_PROG)
     // ====================================================================
     $var_novo_status = 'RELEASED';
     $var_status_msg  = 'Task liberada para execucao (btn_liberar_para_execucao): ' . $v_status . ' -> RELEASED';
+    $var_em_divergencia = ($var_pack_atual == 'PARTIAL_DIVERGENCE' || $v_status == 'DIVERGENCE_PROVIDER');
 
-    if ($v_origem == 'PLANEJADOR' && $var_tem_material) {
+    if ($v_origem == 'PLANEJADOR' && $var_em_divergencia) {
+        // Programação resolvendo a divergência da provedoria
+        if ($var_tem_material) {
+            // Ainda tem material bloqueante: devolve para a provedoria continuar bipando.
+            // Se o status atual era RELEASE_PARTIAL ou a JIC já possui assignments,
+            // volta RELEASE_PARTIAL (preserva o contexto de liberação parcial);
+            // senão volta PENDING_PROVIDER.
+            sc_lookup(rs_assign_exist, "SELECT 1 FROM mro_task_assignments WHERE task_id = $v_task_id LIMIT 1");
+            $var_tem_assign = !empty({rs_assign_exist});
+            $var_volta_status = ($v_status == 'RELEASE_PARTIAL' || $var_tem_assign) ? 'RELEASE_PARTIAL' : 'PENDING_PROVIDER';
+            $var_novo_status = $var_volta_status;
+            $var_status_msg  = 'Programacao resolveu divergencia mas ainda ha material bloqueante - devolvido a provedoria para continuar (' . $var_volta_status . ' / PROVIDER_CONTINUE)';
+        } else {
+            // Sem material: libera de vez
+            $var_novo_status = 'RELEASED';
+            $var_status_msg  = 'Programacao resolveu divergencia de material - liberado para execucao (RELEASED): ' . $v_status . ' -> RELEASED';
+        }
+    } elseif ($v_origem == 'PLANEJADOR' && $var_tem_material) {
         // JIC COM material bloqueante: vai para a fila da provedoria (sem assignments)
         $var_novo_status = 'PENDING_PROVIDER';
         $var_status_msg  = 'Task com material bloqueante - aguardando liberacao da provedoria (btn_liberar_para_execucao): ' . $v_status . ' -> PENDING_PROVIDER';
+    } elseif ($v_origem == 'PROVEDORIA' && $v_tipo_liberacao == 'PARCIAL') {
+        // Liberacao parcial pela provedoria: cria assignments, mas a JIC continua
+        // aguardando o restante do material
+        $var_novo_status = 'RELEASE_PARTIAL';
+        $var_status_msg  = 'Release parcial pela provedoria (btn_barra_liberacao): ' . $v_status . ' -> RELEASE_PARTIAL (assignments criados, material ainda pendente)';
     }
 
     sc_exec_sql("UPDATE mro_tasks SET status_code = '$var_novo_status' WHERE task_id = $v_task_id");
 
     // ====================================================================
-    // 4. AUDIT LOG (diferencia a origem e o destino)
+    // 3.1 MRO-133: ATUALIZA provider_pack_status (campo forte do pacote)
+    //   Regras:
+    //   - Programacao resolve PARTIAL_DIVERGENCE com material -> PROVIDER_CONTINUE
+    //   - Programacao resolve PARTIAL_DIVERGENCE sem material -> RESOLVED_BY_PROG
+    //   - Provedoria PARCIAL -> PARTIAL_OK (verde)
+    //   - Provedoria TOTAL  -> preserva o estado final da bipagem
+    //   (o campo NUNCA e limpo na saida - vira historico do pacote)
+    // ====================================================================
+    if ($v_origem == 'PLANEJADOR' && $var_em_divergencia) {
+        if ($var_tem_material) {
+            sc_exec_sql("UPDATE mro_tasks SET provider_pack_status = 'PROVIDER_CONTINUE' WHERE task_id = $v_task_id");
+        } else {
+            sc_exec_sql("UPDATE mro_tasks SET provider_pack_status = 'RESOLVED_BY_PROG' WHERE task_id = $v_task_id");
+        }
+    } elseif ($v_origem == 'PROVEDORIA' && $v_tipo_liberacao == 'PARCIAL') {
+        sc_exec_sql("UPDATE mro_tasks SET provider_pack_status = 'PARTIAL_OK' WHERE task_id = $v_task_id");
+    }
+
+    // ====================================================================
+    // 4. AUDIT LOG (diferencia a origem, o tipo e o destino)
+    //    MRO-133: parcial mantem is_blocked_material = true (icone vermelho
+    //    acende); total desmarca (libera material). Programacao resolvendo
+    //    divergencia: verde (conferiu) + action RESOLVED.
     // ====================================================================
     if ($v_origem == 'PROVEDORIA') {
-        $v_action  = 'RELEASED_BY_PROVEDORIA';
-        $v_remarks = 'Gated Process: 100% dos materiais disponiveis no estoque fisico - liberado para o hangar (grid_provedoria_release)';
-        // Liberacao final da provedoria: desmarca o bloqueio de material
+        if ($var_novo_status == 'RELEASE_PARTIAL') {
+            // Liberacao parcial: assignments criados, mas JIC continua na provedoria
+            // MRO-133: NAO seta is_blocked_material aqui — o estado da caixa
+            // (verde/vermelho) e decidido SOMENTE pelo bip de saida:
+            //   PARTIAL_OK         -> verde (Obj 01 - adiantar mecanica)
+            //   PARTIAL_DIVERGENCE -> vermelho (Obj 02 - divergencia)
+            $v_action  = 'RELEASE_PARTIAL';
+            $v_remarks = 'Release parcial: assignments criados, JIC aguardando material restante';
+        } else {
+            // Liberacao total: desmarca o bloqueio de material
+            $v_action  = 'RELEASED_BY_PROVEDORIA';
+            $v_remarks = 'Gated Process: 100% dos materiais disponiveis no estoque fisico - liberado para o hangar (grid_provedoria_release)';
+            sc_exec_sql("UPDATE mro_tasks SET is_blocked_material = false WHERE task_id = $v_task_id");
+        }
+    } elseif ($var_em_divergencia && $v_origem == 'PLANEJADOR') {
+        // Programacao resolveu a divergencia
+        if ($var_novo_status == 'RELEASED') {
+            $v_action  = 'RESOLVED_BY_PROG';
+            $v_remarks = 'Programacao resolveu divergencia de material sem pendencia - liberado para execucao (RELEASED)';
+        } else {
+            $v_action  = 'RESOLVED_TO_PROVIDER';
+            $v_remarks = 'Programacao resolveu divergencia mas ainda ha material bloqueante - devolvido a provedoria para continuar (PROVIDER_CONTINUE)';
+        }
         sc_exec_sql("UPDATE mro_tasks SET is_blocked_material = false WHERE task_id = $v_task_id");
     } elseif ($var_novo_status == 'PENDING_PROVIDER') {
         $v_action  = 'PENDING_PROVIDER';
@@ -434,10 +555,11 @@ function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, 
 
     // ====================================================================
     // 5. CRIA OS ASSIGNMENTS POR SKILL (LABOR do P6)
-    //    SOMENTE quando for para RELEASED final - NUNCA em PENDING_PROVIDER
-    //    (evita slot fantasma na fila da provedoria)
+    //    SOMENTE quando for para RELEASED final ou RELEASE_PARTIAL — NUNCA
+    //    em PENDING_PROVIDER (evita slot fantasma na fila da provedoria).
+    //    MRO-133: o release parcial TAMBEM cria os assignments (todas as skills).
     // ====================================================================
-    if ($var_novo_status == 'RELEASED') {
+    if ($var_novo_status == 'RELEASED' || $var_novo_status == 'RELEASE_PARTIAL') {
         fn_criar_assignments_por_skill($v_task_id, $v_projeto_atual);
     }
 
