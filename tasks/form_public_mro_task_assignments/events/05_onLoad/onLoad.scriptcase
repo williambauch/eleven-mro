@@ -185,26 +185,10 @@ if ({status_code} == 'IN_PROGRESS') {
 }
 
 // =================================================================================
-// 4. MRO-115: VERIFICAÇÃO DE BLOQUEIO POR MATERIAL
-// =================================================================================
-if ({status_code} != 'COMPLETED' && {status_code} != 'CANCELLED') {
-    
-    $sql_block = "SELECT t.is_blocked_material
-                  FROM mro_tasks t
-                  JOIN mro_task_assignments ta ON ta.task_id = t.task_id
-                  WHERE ta.assignment_id = {assignment_id}";
-    sc_lookup(ds_block_load, $sql_block);
-
-    if (!empty({ds_block_load}) && ({ds_block_load[0][0]} == 't' || {ds_block_load[0][0]} == 'true' || {ds_block_load[0][0]} == 1)) {
-        // Esconde o botão Play e mostra alerta de bloqueio
-        sc_btn_display('Play', 'off');
-        sc_alert("ATENÇÃO: Esta tarefa está bloqueada por falta de material. Resolva o bloqueio no estoque antes de iniciar.");
-
-        {display_tempo} = "
-            <div style='font-size: 28px; font-weight: 800; color: #d93025; font-family: monospace; text-align: center; padding: 20px; background: #fce8e6; border-radius: 8px; border: 2px solid #d93025; width: 280px; margin: 0 auto;'>
-                <i class='fas fa-ban'></i> BLOQUEADA<br>
-                <span style='font-size: 14px; font-weight: 400;'>Falta de material</span>
-            </div>
-        ";
-    }
-}
+// MRO-115 / MRO-133 (revisão 04/09): o bloqueio por material (is_blocked_material)
+// NAO impede mais o Clock-In no cronômetro. A liberação de material agora é tratada
+// pelo fluxo da PROVEDORIA (gate PENDING_PROVIDER / grid_provedoria_release) e por
+// Compras/Programação — a task com material pendente não chega liberada para
+// execução. Além disso, a flag é da TASK e bloquearia todos os assignments (outras
+// skills) indevidamente. O ícone de material segue visível nas grids de apoio.
+// =============================================================================

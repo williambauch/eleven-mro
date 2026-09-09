@@ -1,6 +1,7 @@
 SELECT
  a.assignment_id AS assignment_id,
  a.task_id AS task_id,
+ t.task_code AS task_code,
  CONCAT(t.task_code, ' - ', t.task_name) AS task_desc,
  a.project_id AS project_id,
  p.p6_proj_id AS project_code,

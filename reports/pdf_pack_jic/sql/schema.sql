@@ -10,7 +10,7 @@ SELECT
     t.zone_area,
     t.access_panels,
     t.is_rii,
-    t.estimated_hours,
+    t.budgeted_labor_hours AS estimated_hours,
     t.status_code,
     p.work_order AS ac_work_order,
     a.registration AS aircraft_registration,

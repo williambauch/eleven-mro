@@ -3,7 +3,7 @@ SELECT
     t.task_name,
     COALESCE(t.instruction_text, '') as instruction,
     COALESCE(t.skill_code, 'GEN') as skill,
-    COALESCE(t.estimated_hours, 0) as mh,
+    COALESCE(t.budgeted_labor_hours, 0) as mh,
     COALESCE(t.zone, 'N/A') as zone,
     COALESCE(t.amm_reference, 'N/A') as amm,
     p.project_name,

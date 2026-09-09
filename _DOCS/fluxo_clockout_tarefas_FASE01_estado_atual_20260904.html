@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Fluxo do Clock-Out (Pausa/Encerramento de Atribuição) - MRO System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Roboto', Tahoma, Arial, sans-serif;
+            background: #eef1f5;
+            margin: 0;
+            padding: 24px;
+            color: #1f2d3d;
+            line-height: 1.65;
+            font-size: 14.5px;
+        }
+
+        /* ===== PÁGINA (folha) ===== */
+        .page {
+            max-width: 980px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.10);
+            padding: 42px 52px 56px 52px;
+        }
+
+        /* ===== CABEÇALHO DO DOCUMENTO ===== */
+        .doc-header {
+            border-bottom: 3px solid #1565c0;
+            padding-bottom: 16px;
+            margin-bottom: 8px;
+        }
+        .doc-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0d3b6e;
+            margin: 0 0 4px 0;
+        }
+        .doc-subtitle {
+            font-size: 13.5px;
+            color: #5a6b7d;
+            margin: 0;
+        }
+        .doc-meta {
+            display: flex;
+            gap: 24px;
+            font-size: 12.5px;
+            color: #7a8a9b;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .doc-meta b { color: #41536a; }
+
+        /* ===== TÍTULOS DE SEÇÃO ===== */
+        h2.section {
+            font-size: 18px;
+            color: #0d3b6e;
+            border-left: 5px solid #1565c0;
+            padding-left: 12px;
+            margin: 34px 0 12px 0;
+        }
+        h3.sub {
+            font-size: 15.5px;
+            color: #1f2d3d;
+            margin: 22px 0 8px 0;
+        }
+
+        p { margin: 8px 0; text-align: justify; }
+        ul, ol { margin: 8px 0 8px 4px; padding-left: 26px; }
+        li { margin-bottom: 5px; }
+
+        code {
+            background: #f0f4f8;
+            border: 1px solid #d9e2ec;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 12.5px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            color: #0b4f8a;
+        }
+
+        /* ===== CAIXAS DE DESTAQUE ===== */
+        .note {
+            background: #f0f7ff;
+            border: 1px solid #b8d6f5;
+            border-left: 5px solid #1565c0;
+            border-radius: 5px;
+            padding: 12px 16px;
+            margin: 14px 0;
+            font-size: 13.5px;
+        }
+        .note.warn {
+            background: #fff8e6;
+            border-color: #eed38a;
+            border-left-color: #e0a800;
+        }
+        .note.danger {
+            background: #fdf0ef;
+            border-color: #efc0bc;
+            border-left-color: #c62828;
+        }
+        .note.green {
+            background: #eef9ef;
+            border-color: #bfe3c3;
+            border-left-color: #2e7d32;
+        }
+
+        /* ===== BADGES DE STATUS ===== */
+        .badge {
+            display: inline-block;
+            padding: 1px 9px;
+            border-radius: 11px;
+            font-size: 11.5px;
+            font-weight: 700;
+            font-family: 'Consolas', 'Courier New', monospace;
+            letter-spacing: 0.2px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .b-green  { background: #e8f5e9; color: #1e6b2e; border: 1px solid #2e7d32; }
+        .b-orange { background: #fff3e0; color: #b84e00; border: 1px solid #e65100; }
+        .b-red    { background: #fce4ec; color: #a51e2e; border: 1px solid #c62828; }
+        .b-yellow { background: #fff8e1; color: #8a6d00; border: 1px solid #f9a825; }
+        .b-blue   { background: #e3f2fd; color: #0d4f94; border: 1px solid #1565c0; }
+        .b-gray   { background: #f1f3f5; color: #4a5568; border: 1px solid #9aa5b1; }
+        .b-purple { background: #ede7f6; color: #4a148c; border: 1px solid #6a1b9a; }
+
+        /* ===== TABELAS ===== */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #d9e2ec;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: #f0f4f8;
+            color: #0d3b6e;
+            font-weight: 700;
+        }
+        tr:nth-child(even) td { background: #fafcfe; }
+
+        /* ===== DIAGRAMAS ===== */
+        .diagram-wrap {
+            background: #fafbfc;
+            border: 1px solid #d9e2ec;
+            border-radius: 6px;
+            padding: 18px;
+            margin: 16px 0;
+            overflow-x: auto;
+        }
+        .diagram-wrap .caption {
+            font-size: 12px;
+            color: #7a8a9b;
+            text-align: center;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        .mermaid { display: flex; justify-content: center; }
+        .mermaid svg { max-width: 100% !important; height: auto; }
+
+        /* ===== RODAPÉ ===== */
+        .doc-footer {
+            margin-top: 40px;
+            border-top: 1px solid #d9e2ec;
+            padding-top: 12px;
+            font-size: 12px;
+            color: #8a97a5;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- ==================== CABEÇALHO ==================== -->
+    <div class="doc-header">
+        <h1 class="doc-title">Fluxo do Clock-Out — Pausa e Encerramento de Atribuição</h1>
+        <p class="doc-subtitle">Cronômetro do Mecânico (<code>form_public_mro_task_assignments</code>) &rarr; Modal de Pausa (<code>control_pause_task</code>)</p>
+        <div class="doc-meta">
+            <span><b>Documento:</b> MRO-130</span>
+            <span><b>Fase:</b> 01 — Documentação do implementado</span>
+            <span><b>Status:</b> Em revisão</span>
+            <span><b>Data:</b> 03/09/2026</span>
+        </div>
+    </div>
+
+    <!-- ==================== DISCLAIMER DE TERMINOLOGIA ==================== -->
+    <h2 class="section">0. Terminologia — Task (Tarefa), Atribuição (Assignment) e JIC</h2>
+
+    <div class="note danger">
+        <b>Atenção — leia antes de continuar:</b> boa parte da confusão no fluxo de apontamento
+        vem do uso de termos diferentes para a mesma coisa. No MRO System, os três níveis abaixo
+        são <b>objetos distintos</b>, cada um com seu status e seu dono:
+    </div>
+
+    <table>
+        <tr>
+            <th style="width:170px;">Termo</th>
+            <th style="width:230px;">O que é no mundo real</th>
+            <th>O que é no sistema</th>
+        </tr>
+        <tr>
+            <td><b>Task</b><br/><span style="font-size:11.5px;color:#7a8a9b;">(Tarefa)</span></td>
+            <td>O serviço cadastrado no projeto/check da aeronave (Rotina ou Não Rotina/NRC).</td>
+            <td>Registro em <code>mro_tasks</code>. É a <b>Task que possui as informações/campos</b>
+                (task_code, task_name, ata_chapter, zone, materiais, ferramentas...) que irão
+                <b>compor a JIC (PDF)</b>. Tem <b>status próprio</b>
+                (<span class="badge b-green">RELEASED</span>, <span class="badge b-blue">IN_PROGRESS</span>,
+                <span class="badge b-orange">PENDING_PROG</span>, <span class="badge b-purple">SUPSIG</span>, etc.).
+                Pode ter <b>vários mecânicos</b> trabalhando nela.</td>
+        </tr>
+        <tr>
+            <td><b>Assignment</b><br/><span style="font-size:11.5px;color:#7a8a9b;">(Atribuição)</span></td>
+            <td>A <b>alocação de UM mecânico</b> àquela tarefa, com horas previstas para ele.</td>
+            <td>Registro em <code>mro_task_assignments</code> (o mecânico aponta o cronômetro no <b>seu</b> assignment). Tem <code>planned_qty_hours</code> (horas planejadas) e <code>actual_qty_hours</code> (horas apontadas). <b>1 Task &rarr; N Assignments</b>.</td>
+        </tr>
+        <tr>
+            <td><b>JIC</b><br/><span style="font-size:11.5px;color:#7a8a9b;">(Job Instruction Card)</span></td>
+            <td>O <b>documento (PDF) de trabalho</b> da aeronave — o papel com o passo a passo do
+                serviço, com o qual a DIGEX está acostumada a trabalhar no chão de fábrica
+                (ex: "370024 — PERFORM A FUNCTIONAL CHECK...").</td>
+            <td>A JIC <b>não é um registro próprio</b> no sistema: ela é o <b>PDF gerado</b> a partir dos
+                <b>campos/dados da Task</b> (código, descrição, zona, ATA, materiais, ferramentas, passos...).
+                Ou seja, a JIC é o <b>produto final (impresso)</b> da Task.</td>
+        </tr>
+    </table>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart TB
+    T1["TASK 18152 — 370024<br/>(registro com os campos/dados)"]
+    T1 --> A1["ASSIGNMENT 15722<br/>Gabriela — 0,44h plan. / 0,02h apont."]
+    T1 --> A2["ASSIGNMENT 15731<br/>Andre — 0,34h plan. / apont."]
+    T1 --> A3["ASSIGNMENT 15730<br/>Mec. Teste — 0,88h plan. / 4,83h apont."]
+    T1 -.-> JIC["JIC (PDF gerado)<br/>Job Instruction Card<br/>documento impresso"]
+    style JIC fill:#e3f2fd,stroke:#1565c0
+    style T1 fill:#fff3e0,stroke:#e65100
+    style A1 fill:#e8f5e9,stroke:#2e7d32
+    style A2 fill:#e8f5e9,stroke:#2e7d32
+    style A3 fill:#e8f5e9,stroke:#2e7d32
+        </div>
+        <div class="caption">Figura 0 — Ordem dos conceitos: Task (dados) → Assignment (mecânicos apontam) e, a partir da Task, a JIC (PDF)</div>
+    </div>
+
+    <div class="note">
+        <b>Resumo prático:</b>
+        <ul style="margin:6px 0 0 0;">
+            <li>A <b>Task</b> é o registro com os dados; a <b>JIC</b> é o <b>PDF</b> que a DIGEX
+                imprime/consulta no chão de fábrica (gerado a partir dos campos da Task).</li>
+            <li>O mecânico <b>não pausa a "JIC"</b> — ele pausa o <b>apontamento dele</b>
+                (o <code>timesheet</code> aberto no <b>assignment dele</b>).</li>
+            <li>A decisão do motivo no clock-out afeta o <b>assignment</b> (participação do mecânico)
+                e, em alguns casos, o <b>status da task</b> (quando é o último mecânico ativo).</li>
+        </ul>
+    </div>
+
+    <!-- ==================== 1. VISÃO GERAL ==================== -->
+    <h2 class="section">1. Visão Geral do Fluxo de Apontamento</h2>
+    <p>
+        O mecânico trabalha na tela do <b>Cronômetro</b>
+        (<code>form_public_mro_task_assignments</code>). Essa tela é aberta a partir de
+        <b>um assignment específico</b> (a atribuição daquele mecânico). Ao dar
+        <b>Clock-In</b> (botão verde <i class="far fa-circle-play"></i>), o sistema abre um
+        <code>timesheet</code> (<code>IN_PROGRESS</code>) e o cronômetro começa a rodar. Ao dar
+        <b>Clock-Out</b> (botão amarelo <i class="far fa-circle-pause"></i>), o mecânico informa o
+        <b>motivo</b> no modal (<code>control_pause_task</code>) — e é aí que o sistema decide o que
+        acontece com o assignment, com a task e com o apontamento.
+    </p>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart LR
+    A(["Mecânico abre<br/>Cronômetro do assignment"]) --> B["Clock-In<br/>(botão verde)"]
+    B --> C["Timesheet IN_PROGRESS<br/>cronômetro rodando"]
+    C --> D["Clock-Out<br/>(botão amarelo)"]
+    D --> E{"Escolhe o MOTIVO<br/>no modal control_pause_task"}
+    E --> F["Aplica a ROTA correspondente<br/>(1 a 6) e fecha o timesheet"]
+    F --> G["Retorna ao cronômetro /<br/>painel do mecânico"]
+    style A fill:#e3f2fd,stroke:#1565c0
+    style C fill:#e8f5e9,stroke:#2e7d32
+    style E fill:#fff8e1,stroke:#f9a825
+        </div>
+        <div class="caption">Figura 1 — Visão geral: Clock-In → cronômetro → Clock-Out → motivo → rota</div>
+    </div>
+
+    <!-- ==================== 2. O CRONÔMETRO ==================== -->
+    <h2 class="section">2. A Tela do Cronômetro (<code>form_public_mro_task_assignments</code>)</h2>
+    <p>
+        A tela do cronômetro é <b>por assignment</b>: o mecânico vê o apontamento <b>dele</b> naquela
+        tarefa. Ela exibe:
+    </p>
+    <ul>
+        <li><b>Projeto e matrícula</b> da aeronave (campo <code>label_projeto</code> — MRO-130);</li>
+        <li><b>Cronômetro</b> (HH:MM:SS) com o tempo acumulado daquele assignment;</li>
+        <li><b>HH planejado × realizado</b> (<code>planned_qty_hours</code> × tempo apontado), com
+            indicador de cor (OK / atenção / estourado);</li>
+        <li><b>Status</b> do assignment e botões de ação.</li>
+    </ul>
+
+    <h3 class="sub">2.1 Botões da tela</h3>
+    <table>
+        <tr>
+            <th style="width:200px;">Botão</th>
+            <th>Função</th>
+        </tr>
+        <tr>
+            <td><b>Clock-In</b> <i class="far fa-circle-play"></i><br/><span style="font-size:11.5px;color:#2e7d32;">botão verde (Play)</span></td>
+            <td>Inicia ou retoma o apontamento (abre timesheet <code>IN_PROGRESS</code>).</td>
+        </tr>
+        <tr>
+            <td><b>Clock-Out</b> <i class="far fa-circle-pause"></i><br/><span style="font-size:11.5px;color:#b84e00;">botão amarelo (Pause)</span></td>
+            <td>Abre o modal <code>control_pause_task</code> para pausar/encerrar com um motivo.</td>
+        </tr>
+        <tr>
+            <td><b>Abrir Não Rotina</b> <i class="fa-solid fa-circle-plus" style="color:#0d6efd;"></i><br/><span style="font-size:11.5px;color:#0d6efd;">botão azul</span></td>
+            <td>Ligação para a <code>blank_abertura_nrc</code>: usado quando o mecânico encontra um <b>achado</b> durante a execução (discrepância que vira Não Rotina/NRC). Ao clicar, <b>sem digitar nada</b> (MRO-122):
+                <ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">
+                    <li><b>Pausa o apontamento</b> — se houver timesheet <code>IN_PROGRESS</code>, ele é fechado como <span class="badge b-yellow">PAUSED</span> com <code>pause_reason = 'Aguardando Avaliação da NRC {código}'</code>;</li>
+                    <li><b>Cria a NRC em rascunho</b> — <code>task_type='NRC'</code>, <code>status_code='DRAFT'</code>, vinculada ao projeto e com <code>parent_task_id</code> apontando para a rotina de origem;</li>
+                    <li><b>Atribuição → <span class="badge b-red">BLOCKED</span></b> e <b>task de origem → <code>is_blocked_labor=TRUE</code></b> <i class="fa-solid fa-user-clock" style="color:#fd7e14;"></i> (impedimento automático, com evento <code>BLOCKED</code> registrado);</li>
+                    <li><b>Redireciona</b> para a NRC criada (em DRAFT), para envio manual à Engenharia/Programação. O mecânico <b>só retoma o apontamento após a liberação</b>.</li>
+                </ul>
+                Fluxo completo na <b>seção 4</b>.</td>
+        </tr>
+        <tr>
+            <td><b>Visualizar Tarefa</b> <i class="far fa-eye"></i><br/><span style="font-size:11.5px;color:#4a5568;">botão cinza (Tarefa)</span></td>
+            <td>Abre o formulário <code>form_public_mro_tasks</code> com todas as informações da <b>task</b> a que esta atribuição do mecânico pertence. O mecânico pode <b>visualizar</b>, mas <b>não editar</b>.</td>
+        </tr>
+        <tr>
+            <td><b>Instruções</b> <i class="fa-solid fa-circle-question"></i><br/><span style="font-size:11.5px;color:#0d6efd;">botão (?)</span></td>
+            <td>Exibe as <b>instruções de uso</b> da tela do cronômetro e do controle de pausa/conclusão: explica cada botão, os 6 motivos do clock-out e as regras de negócio (ferramentas em custódia, passagem de serviço, último mecânico).</td>
+        </tr>
+        <tr>
+            <td><b>Custódia</b> <i class="fa-solid fa-toolbox"></i><br/><span style="font-size:11.5px;color:#4a5568;">botão cinza (Custódia)</span></td>
+            <td>Exibe as ferramentas em custódia (<code>ACTIVE</code> em <code>mro_tool_transactions</code>) do crachá do mecânico, mostrando o código e o projeto da task. A lista é dividida em:
+                <ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">
+                    <li><b>Suas ferramentas nesta task</b> — as retiradas pelo mecânico logado na task atual;</li>
+                    <li><b>Ferramentas de outros mecânicos</b> — exibidas <b>somente se o mecânico for o último ativo</b> da task, pois são elas que <b>travam a conclusão</b>: a task só vai para Inspeção após a devolução de todas;</li>
+                    <li><b>Suas ferramentas em outras tasks</b> — apenas informativo, <b>não bloqueiam</b> o fechamento desta task.</li>
+                </ul>
+                O rodapé informa se o mecânico é o último ativo (neste caso, menciona que a JIC só segue para Inspeção com tudo devolvido) ou orienta a devolução no terminal.</td>
+        </tr>
+        <tr>
+            <td><b>Histórico</b> <i class="fa-solid fa-clock-rotate-left"></i></td>
+            <td>Abre a <code>blank_mro_timeline</code>: linha do tempo visual com os <b>eventos da atribuição</b> (registros de <code>mro_assignment_events</code> daquele <code>assignment_id</code> — START, RESUME, PAUSED, BLOCKED, SUPSIG etc.), com o nome de quem executou cada ação. Permite ao mecânico auditar o próprio apontamento.</td>
+        </tr>
+        <tr>
+            <td><b>Ver Anexo</b> <i class="fa-solid fa-paperclip"></i></td>
+            <td>Abre a <code>grid_public_mro_attachments</code> (somente leitura): consulta de manuais/documentos vinculados à <b>task</b>, ao <b>projeto</b> e à <b>aeronave</b>, sem sair do fluxo de execução (MRO-121).</td>
+        </tr>
+    </table>
+
+    <div class="note warn">
+        <b>Bloqueio de apontamento duplicado (MRO-126):</b> se o mecânico já possui outro
+        <code>timesheet IN_PROGRESS</code> (em outro assignment), o <b>Clock-In é bloqueado</b> e a tela
+        mostra um card de erro com link para a tarefa em andamento — para que o mecânico faça o
+        clock-out da anterior antes de iniciar outra.
+    </div>
+
+    <!-- ==================== 3. O CLOCK-IN ==================== -->
+    <h2 class="section">3. Clock-In — Iniciar / Retomar o Apontamento</h2>
+    <p>O botão <b>Clock-In</b> (verde, <i class="far fa-circle-play"></i> — arquivo <code>button/Play</code> na IDE) executa, nesta ordem:</p>
+    <ol>
+        <li>
+            <b>Verifica duplicidade de apontamento</b> — o sistema procura se <b>já existe outro
+            timesheet <code>IN_PROGRESS</code></b> do mesmo mecânico (em <b>outro</b> assignment).
+            Isso evita que o mecânico "rode dois cronômetros ao mesmo tempo" (ex: esqueceu de pausar
+            a tarefa anterior e tentou iniciar outra). Se existir, o sistema <b>redireciona para a
+            tarefa aberta</b>, onde ele vê o cronômetro rodando e pode pausá-la (trava de segurança
+            — MRO-126).
+        </li>
+        <li>
+            <b>Verifica bloqueio por material</b> — consulta a flag
+            <code>is_blocked_material</code> <i class="fa-solid fa-box-open" style="color:#dc3545;"></i>
+            da task. Se a tarefa estiver bloqueada por falta de material, o Clock-In é <b>impedido</b>
+            com mensagem de erro ("Resolva o bloqueio antes de iniciar"). O mecânico não deve começar
+            a apontar uma tarefa que não pode ser executada por falta de material (MRO-115).
+        </li>
+        <li>
+            <b>Define o tipo de evento (START × RESUME)</b> — o sistema olha o status atual do
+            assignment (comparação exata do código: <code>status == 'PAUSED' ? 'RESUME' : 'START'</code>):
+            <ul>
+                <li>Se o assignment está <code>PAUSED</code> — ou seja, o mecânico tinha dado uma
+                    <b>Pausa Curta</b> (motivo 1) e está voltando → o evento é <b><code>RESUME</code></b>
+                    (retomada). Na auditoria fica registrado que foi uma continuação, não um início.</li>
+                <li>Se o assignment está em <b>qualquer outro status</b> (<code>NOT_STARTED</code>,
+                    <code>ASSIGNED</code>, <code>BLOCKED</code> etc.) → o evento é
+                    <b><code>START</code></b>.</li>
+            </ul>
+            <b>Detalhe importante:</b> como o sistema só compara com <code>PAUSED</code>, quando o
+            mecânico retorna de um <b>Impedimento</b> (assignment <code>BLOCKED</code> — motivos 3/4/5)
+            ou recomeça após repasse, o evento registrado é <b><code>START</code></b>, e não
+            <code>RESUME</code>. Na prática, o <code>RESUME</code> só ocorre após a
+            <b>Pausa Curta</b>.
+        </li>
+        <li>
+            <b>Cria o timesheet</b> <code>IN_PROGRESS</code> — o sistema insere um novo registro em
+            <code>mro_timesheet</code> com <code>start_time = NOW()</code> e status
+            <code>IN_PROGRESS</code>. Esse registro é o "chunk" de tempo atual: quando o mecânico
+            pausar/concluir, o <code>end_time</code> será gravado nele e o <code>duration_minutes</code>
+            calculado. Cada vez que o mecânico dá Clock-In é criado um chunk novo (o histórico de
+            apontamentos é composto por vários chunks).
+        </li>
+        <li>
+            <b>Atualiza o assignment para <code>IN_PROGRESS</code></b> — o status do assignment passa
+            a ser <code>IN_PROGRESS</code> (mecânico trabalhando) e o sistema grava o
+            <code>employee_id</code> (identificação do mecânico que está "em mãos" daquele assignment).
+            Esse preenchimento do <code>employee_id</code> é importante (FR-03) porque permite, no
+            fechamento, localizar as <b>ferramentas em custódia daquele mecânico</b> naquela task.
+        </li>
+        <li>
+            <b>Grava evento de auditoria</b> — insere em <code>mro_assignment_events</code> um
+            registro com o tipo <code>START</code> ou <code>RESUME</code>, o <code>timesheet_id</code>
+            criado e o mecânico. Isso permite rastrear todo o histórico de quando cada apontamento
+            começou/retomou.
+        </li>
+        <li>
+            <b>1º START da task: preenche <code>actual_start</code></b> — no primeiro início real da
+            tarefa (evento <code>START</code>), o sistema grava em <code>mro_tasks.actual_start</code>
+            a data/hora em que a execução começou (<b>somente se estiver vazio</b> — MRO-123). Se a
+            data já foi preenchida manualmente (DIGEX), não é sobrescrita. Isso marca o início efetivo
+            da execução da task no cronograma.
+        </li>
+        <li>
+            <b>Dispara o cronômetro na tela</b> — via JavaScript, o cronômetro começa a rodar
+            (HH:MM:SS) e o sistema exibe a mensagem contextual: "Atividade Iniciada! Cronômetro
+            rodando." (START) ou "Atividade Retomada! Cronômetro voltou a rodar." (RESUME).
+        </li>
+    </ol>
+
+    <div class="note green">
+        <b>Resumo do Clock-In:</b> apertar Clock-In = <b>abrir um apontamento</b> (timesheet IN_PROGRESS) e
+        marcar o assignment como <code>IN_PROGRESS</code>. O cronômetro só conta o tempo enquanto esse
+        timesheet estiver aberto. Ao fazer o clock-out/concluir, o chunk é fechado e o tempo vira minutos
+        contabilizados no <code>actual_qty_hours</code> do mecânico.
+    </div>
+
+    <!-- ==================== 4. ABRIR NÃO ROTINA (NRC) ==================== -->
+    <h2 class="section">4. Abrir Não Rotina (NRC) — <code>blank_abertura_nrc</code></h2>
+    <p>
+        Além do clock-in/clock-out, o cronômetro tem um botão de ação importante para o dia a dia do
+        mecânico: <b>Abrir Não Rotina</b> <i class="fa-solid fa-circle-plus" style="color:#0d6efd;"></i>
+        (botão <span style="color:#0d6efd;font-weight:bold;">azul</span>). Quando o mecânico encontra
+        uma <b>discrepância / achado</b> durante a execução de uma rotina (ex.: trinca, desgaste ou
+        condição não prevista no serviço), ele usa esse botão para <b>abrir uma Não Rotina (NRC)</b> —
+        sem sair do fluxo e <b>sem digitar nenhum dado</b> (MRO-122).
+    </p>
+    <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
+        <b>Hint do botão (na tela):</b> "Ao abrir a Não Rotina, seu apontamento (se houver) será
+        pausado, essa atribuição e a tarefa ficarão bloqueados, e a NRC será criada em rascunho para
+        depois ser enviada manualmente para Engenharia ou Programação. Você só retoma após a liberação."
+    </div>
+
+    <h3 class="sub">4.1 O que acontece ao clicar (execução da <code>blank_abertura_nrc</code>)</h3>
+    <p>O botão é uma <b>ligação</b> (configurada na IDE) para a aplicação
+        <code>blank_abertura_nrc</code>. Ela executa, em uma única transação:</p>
+    <ol>
+        <li><b>Localiza o apontamento ativo do mecânico</b> — busca a atribuição
+            (<code>ASSIGNED</code>/<code>IN_PROGRESS</code>/<code>PAUSED</code>) com timesheet
+            <code>IN_PROGRESS</code> (o "cronômetro rodando");</li>
+        <li><b>Gera o código da NRC</b> automaticamente pela hierarquia
+            (<code>N{task_code pai}{sequencial}</code>, adicionando um "N" a cada nível e herdando os
+            sequenciais do pai);</li>
+        <li><b>Cria a NRC</b> (<code>INSERT</code> em <code>mro_tasks</code>) com
+            <code>task_type='NRC'</code>, <code>is_nrc=true</code>, <code>nrc_status='DRAFT'</code> e
+            <code>status_code='DRAFT'</code> — ou seja, a NRC nasce em <b>rascunho</b>, vinculada ao
+            projeto e com <code>parent_task_id</code> apontando para a rotina de origem;</li>
+        <li><b>Aplica o impedimento automático</b> (rota do mecânico), tudo na mesma transação:
+            <ul style="margin:4px 0 0 0;">
+                <li><b>Pausa o timesheet ativo</b> se houver: <code>end_time = NOW()</code>,
+                    <code>status = 'PAUSED'</code>, <code>pause_reason = 'Aguardando Avaliação da NRC {código}'</code>
+                    e calcula o <code>duration_minutes</code> (o tempo até a abertura fica contabilizado);</li>
+                <li><b>Atribuição → <span class="badge b-red">BLOCKED</span></b> (assignment do mecânico
+                    na task de origem fica bloqueado);</li>
+                <li><b>Task de origem → <code>is_blocked_labor = TRUE</code></b>
+                    <i class="fa-solid fa-user-clock" style="color:#fd7e14;"></i> (flag de mão de obra /
+                    aguardando avaliação);</li>
+                <li><b>Registra evento <code>BLOCKED</code></b> em <code>mro_assignment_events</code>
+                    com a descrição "Achado impeditivo. NRC {código} gerada.";</li>
+            </ul>
+        </li>
+        <li><b>Redireciona para a NRC criada</b> — abre o <code>form_public_mro_tasks</code> da nova
+            NRC em <span class="badge b-gray">DRAFT</span>, onde ela poderá ser complementada e
+            <b>enviada manualmente</b> para <b>Engenharia</b> ou <b>Programação</b> (início da
+            aprovação).</li>
+    </ol>
+
+    <div class="note warn">
+        <b>Importante — quando o mecânico "retoma":</b> a task de origem fica com
+        <code>is_blocked_labor = TRUE</code> e a atribuição com
+        <span class="badge b-red">BLOCKED</span> — portanto o <b>Clock-In fica bloqueado</b> (mesma
+        trava de bloqueio da seção 3). O mecânico <b>só volta a apontar após a liberação</b>: quando a
+        NRC for avaliada/liberada (Engenharia/Programação) e o bloqueio for removido, ele retoma a
+        rotina de origem pelo cronômetro.
+    </div>
+
+    <!-- ==================== 5. O MODAL DE CLOCK-OUT ==================== -->
+    <h2 class="section">5. O Modal de Clock-Out (<code>control_pause_task</code>)</h2>
+    <p>
+        Ao clicar em <b>Clock-Out</b> (botão amarelo <i class="far fa-circle-pause"></i>), o sistema
+        localiza o timesheet <code>IN_PROGRESS</code> do mecânico e abre uma janela modal passando:
+        <code>glo_timesheet_id</code> e <code>glo_assignment_id</code> (assignment em execução).
+    </p>
+
+    <h3 class="sub">5.1 Campos do modal</h3>
+    <p style="font-size:12px; color:#8a6d00; margin-bottom:6px;">
+        <i class="fa-solid fa-pen-ruler"></i> Linhas em <b>laranja</b>: campos mantidos na tela
+        <b>apenas durante a fase de testes</b> (para conferir qual timesheet/assignment está sendo
+        processado). Serão <b>removidos</b> da tela final — o mecânico não precisa vê-los no uso normal.
+    </p>
+    <table>
+        <tr>
+            <th style="width:220px;">Campo</th>
+            <th>Descrição</th>
+            <th style="width:170px;">Na tela final?</th>
+        </tr>
+        <tr>
+            <td style="background:#fff3e0;"><code>id_timesheet</code></td>
+            <td style="background:#fff3e0;">Timesheet que está sendo fechado (o apontamento em andamento).</td>
+            <td style="background:#fff3e0;"><b>Remover</b> — visível só p/ testes (ex: 440)</td>
+        </tr>
+        <tr>
+            <td style="background:#fff3e0;"><code>assignment_id</code></td>
+            <td style="background:#fff3e0;">Assignment em execução (o que está sendo pausado/encerrado).</td>
+            <td style="background:#fff3e0;"><b>Remover</b> — visível só p/ testes (ex: 15731)</td>
+        </tr>
+        <tr>
+            <td style="background:#fff3e0;"><code>assignment_id_sel</code></td>
+            <td style="background:#fff3e0;">Campo interno de apoio (controle do apontamento).</td>
+            <td style="background:#fff3e0;"><b>Remover</b> — visível só p/ testes (ex: 15731)</td>
+        </tr>
+        <tr>
+            <td><code>motivo_pausa</code> (radio)</td>
+            <td>Os 6 motivos (seção 6). Define a "rota" que o sistema executa.</td>
+            <td><b>Sim</b></td>
+        </tr>
+        <tr>
+            <td><code>passagem_servico</code></td>
+            <td>Notas/observações (exigida conforme o motivo; vira <code>handover_notes</code> do timesheet).</td>
+            <td><b>Sim</b></td>
+        </tr>
+    </table>
+
+    <h3 class="sub">5.2 Comportamento do campo "Passagem de Serviço"</h3>
+    <table>
+        <tr>
+            <th style="width:170px;">Motivo</th>
+            <th style="width:130px;">Campo exibido?</th>
+            <th>Obrigatório?</th>
+        </tr>
+        <tr>
+            <td><b>1 — Pausa Curta</b></td>
+            <td>Escondido</td>
+            <td>Não</td>
+        </tr>
+        <tr>
+            <td><b>6 — Conclusão</b></td>
+            <td>Escondido</td>
+            <td>Não</td>
+        </tr>
+        <tr>
+            <td><b>2 — Fim de Turno/Repasse</b></td>
+            <td>Exibido</td>
+            <td>Sim, se for o <b>último mecânico ativo</b> (senão opcional)</td>
+        </tr>
+        <tr>
+            <td><b>3, 4, 5 — Impedimentos</b></td>
+            <td>Exibido</td>
+            <td><b>Sim</b></td>
+        </tr>
+    </table>
+
+    <div class="note warn">
+        <b>Passagem de serviço — comportamento na tela e obrigatoriedade:</b>
+        <ul style="margin:6px 0 0 0;">
+            <li><b>Exibição:</b> ao <b>abrir o modal, o campo inicia oculto</b> (nenhum motivo
+                selecionado ainda). Conforme o mecânico clica no motivo, o campo: permanece
+                <b>oculto</b> nos motivos <b>1 (Pausa Curta)</b> e <b>6 (Conclusão)</b>; e é
+                <b>exibido</b> nos motivos <b>2 (Repasse)</b> e <b>3, 4, 5 (Impedimentos)</b>.</li>
+            <li><b>Obrigatoriedade (decidida no envio pelo <code>onValidate</code>):</b> no <b>motivo 2</b>
+                é obrigatória <b>apenas se for o último mecânico ativo</b> — ou seja, quando nenhuma
+                outra <b>atribuição (assignment)</b> de trabalho restar naquela <b>task</b>. O motivo é
+                que a passagem de serviço é a <b>"nota de entrega"</b> da participação do mecânico:
+                <ul style="margin:4px 0 0 0;">
+                    <li>Se <b>outro mecânico ainda tem atribuição de trabalho</b> (status ativo) na
+                        mesma task, a passagem é <b>opcional</b> — o serviço segue com esse outro
+                        executor e não há entrega a documentar;</li>
+                    <li>Se <b>esta é a última atribuição ativa</b> da task (nenhum outro mecânico
+                        trabalhando), a task vai parar e o mecânico precisa <b>registrar o ponto de
+                        parada</b> para quem for retomar depois — por isso a passagem é <b>obrigatória</b>.</li>
+                </ul>
+                Já nos <b>motivos 3, 4, 5</b> a passagem é obrigatória <b>sempre</b> (compliance),
+                independente de haver ou não outras atribuições na task.</li>
+        </ul>
+        Se o campo estiver vazio quando for obrigatório, o sistema bloqueia o envio com a mensagem
+        "Passagem de serviço Obrigatória".
+    </div>
+
+    <!-- ==================== 6. AS ROTAS ==================== -->
+    <h2 class="section">6. As 6 Rotas do Clock-Out (motivos)</h2>
+    <p>
+        Ao confirmar, o sistema fecha o timesheet e aplica a rota correspondente ao motivo.
+        A tabela abaixo resume o que acontece com cada objeto:
+    </p>
+
+    <table>
+        <tr>
+            <th style="width:30px;">#</th>
+            <th style="width:190px;">Motivo</th>
+            <th style="width:150px;">Assignment (mecânico)</th>
+            <th style="width:180px;">Task (tarefa)</th>
+            <th>Timesheet (apontamento)</th>
+        </tr>
+        <tr>
+            <td>1</td>
+            <td><b>Pausa Curta</b> (Almoço/Descanso)</td>
+            <td><span class="badge b-yellow">PAUSED</span></td>
+            <td>Inalterada</td>
+            <td><span class="badge b-yellow">PAUSED</span></td>
+        </tr>
+        <tr>
+            <td>2</td>
+            <td><b>Fim de Turno / Repasse</b><br/>(com outros mecânicos ativos)</td>
+            <td><span class="badge b-orange">PENDING_HANDOVER</span></td>
+            <td>Inalterada (outro mecânico continua)</td>
+            <td><span class="badge b-gray">COMPLETED</span></td>
+        </tr>
+        <tr>
+            <td>2b</td>
+            <td><b>Fim de Turno / Repasse</b><br/>(último mecânico ativo)</td>
+            <td><span class="badge b-orange">PENDING_HANDOVER</span></td>
+            <td><span class="badge b-orange">PENDING_PROG</span> + <code>is_blocked_labor=FALSE</code> <i class="fa-solid fa-user-clock" style="color:#fd7e14;"></i><br/>+ histórico <code>SENT_TO_PROG_VIA_HANDOVER</code></td>
+            <td><span class="badge b-gray">COMPLETED</span></td>
+        </tr>
+        <tr>
+            <td>3</td>
+            <td><b>Impedimento: Falta de Material</b></td>
+            <td><span class="badge b-red">BLOCKED</span></td>
+            <td><code>is_blocked_material=TRUE</code> <i class="fa-solid fa-box-open" style="color:#dc3545;"></i></td>
+            <td><span class="badge b-yellow">PAUSED</span></td>
+        </tr>
+        <tr>
+            <td>4</td>
+            <td><b>Impedimento: Aguardando Ferramenta / GSE</b></td>
+            <td><span class="badge b-red">BLOCKED</span></td>
+            <td><code>is_blocked_tool=TRUE</code> <i class="fa-solid fa-screwdriver-wrench" style="color:#6f42c1;"></i></td>
+            <td><span class="badge b-yellow">PAUSED</span></td>
+        </tr>
+        <tr>
+            <td>5</td>
+            <td><b>Impedimento: Inspetor / Engenharia</b></td>
+            <td><span class="badge b-red">BLOCKED</span></td>
+            <td><code>is_blocked_labor=TRUE</code> <i class="fa-solid fa-user-clock" style="color:#fd7e14;"></i></td>
+            <td><span class="badge b-yellow">PAUSED</span></td>
+        </tr>
+        <tr>
+            <td>6</td>
+            <td><b>Timesheet Finalizado / Tarefa Concluída</b></td>
+            <td><span class="badge b-purple">SUPSIG</span></td>
+            <td><span class="badge b-purple">SUPSIG</span> (se último ativo) + <code>actual_end</code></td>
+            <td><span class="badge b-gray">COMPLETED</span></td>
+        </tr>
+    </table>
+
+    <div class="diagram-wrap">
+        <div class="mermaid">
+flowchart TD
+    M{"Qual o MOTIVO<br/>do clock-out?"}
+    M -- "1" --> R1["PAUSA CURTA<br/>Assignment → PAUSED<br/>Timesheet → PAUSED<br/>Task inalterada"]
+    M -- "2" --> CHK{"Último mecânico<br/>ativo na task?"}
+    CHK -- "Não (há outros)" --> R2["Assignment → PENDING_HANDOVER<br/>Timesheet → COMPLETED<br/>Task inalterada"]
+    CHK -- "Sim (é o último)" --> R2B["Assignment → PENDING_HANDOVER<br/>Timesheet → COMPLETED<br/>Task → PENDING_PROG<br/>is_blocked_labor = FALSE"]
+    M -- "3" --> R3["IMPED. MATERIAL<br/>Assignment → BLOCKED<br/>is_blocked_material = TRUE"]
+    M -- "4" --> R4["IMPED. FERRAMENTA/GSE<br/>Assignment → BLOCKED<br/>is_blocked_tool = TRUE"]
+    M -- "5" --> R5["IMPED. INSPETOR/ENG.<br/>Assignment → BLOCKED<br/>is_blocked_labor = TRUE"]
+    M -- "6" --> R6["CONCLUÍDA<br/>Assignment → SUPSIG<br/>Timesheet → COMPLETED<br/>Task → SUPSIG (se último)"]
+    style M fill:#fff8e1,stroke:#f9a825
+    style R1 fill:#fff8e1,stroke:#f9a825
+    style R2 fill:#fff3e0,stroke:#e65100
+    style R2B fill:#fce4ec,stroke:#c62828
+    style R3 fill:#fce4ec,stroke:#c62828
+    style R4 fill:#fce4ec,stroke:#c62828
+    style R5 fill:#fce4ec,stroke:#c62828
+    style R6 fill:#ede7f6,stroke:#6a1b9a
+        </div>
+        <div class="caption">Figura 2 — As 6 rotas do clock-out e seus efeitos</div>
+        <div style="font-size:12px;color:#495057;background:#fff8f0;border:1px solid #f0d9b5;border-radius:4px;padding:8px 10px;margin-top:8px;line-height:1.6;">
+            <b>Ícones das flags na task (mesmos da grade de tarefas):</b>
+            <i class="fa-solid fa-box-open" style="color:#dc3545;"></i> <code>is_blocked_material</code> (falta de material) &nbsp;•&nbsp;
+            <i class="fa-solid fa-screwdriver-wrench" style="color:#6f42c1;"></i> <code>is_blocked_tool</code> (ferramenta/GSE) &nbsp;•&nbsp;
+            <i class="fa-solid fa-user-clock" style="color:#fd7e14;"></i> <code>is_blocked_labor</code> (inspetor/engenharia / mão de obra)
+        </div>
+    </div>
+
+    <!-- ==================== 7. EFEITOS COMUNS ==================== -->
+    <h2 class="section">7. Efeitos Comuns a Todas as Rotas</h2>
+    <p>Independente do motivo, ao confirmar o clock-out o sistema executa (no <code>onValidateSuccess</code>):</p>
+    <ol>
+        <li><b>Fecha o timesheet</b>: <code>end_time = NOW()</code>, calcula <code>duration_minutes</code>
+            (Postgres), grava <code>pause_reason</code> e <code>handover_notes</code>;</li>
+        <li><b>Recalcula o <code>actual_qty_hours</code></b> do assignment: soma dos
+            <code>duration_minutes</code> de todos os timesheets fechados daquele assignment;</li>
+        <li><b>Grava evento de auditoria</b> em <code>mro_assignment_events</code> com o
+            <code>timesheet_id</code> e o status resultante;</li>
+        <li><b>Atualiza o status do assignment</b> conforme a rota;</li>
+        <li>Fecha o modal e recarrega a tela.</li>
+    </ol>
+
+    <!-- ==================== 8. REGRAS TRANSVERSAIS ==================== -->
+    <h2 class="section">8. Regras Transversais</h2>
+
+    <h3 class="sub">8.1 Devolução de Ferramentas (FR-03) — Motivos 2 e 6</h3>
+    <div class="note warn">
+        <b>Regra:</b> nos motivos <b>Fim de Turno/Repasse (2)</b> e <b>Conclusão (6)</b>, o mecânico
+        <b>deve devolver as ferramentas em custódia dele NESTA TASK</b> antes de encerrar.
+        O sistema busca o <code>employee_id</code> pelo <b>timesheet</b> (fonte confiável) e conta as
+        ferramentas <code>ACTIVE</code> (<code>mro_tool_transactions</code>) daquele mecânico naquela
+        task (as ferramentas são vinculadas pelo <code>task_id</code>). Se houver pendência, a ação é
+        <b>bloqueada</b> com mensagem orientando a devolução no terminal.
+    </div>
+
+    <h3 class="sub">8.2 Último mecânico na Conclusão (FR-03) — ferramentas órfãs da task</h3>
+    <div class="note warn">
+        Ao <b>concluir</b> (motivo 6), se o mecânico for o <b>último ativo</b>, o sistema também verifica
+        ferramentas pendentes na <b>task inteira</b> (não só as do mecânico) — pois pode haver
+        ferramentas órfãs de mecânicos que já saíram. A task <b>não vai para Inspeção (SUPSIG)</b>
+        com ferramentas pendentes.
+    </div>
+
+    <h3 class="sub">8.3 Conclusão (SUPSIG) — fechamento da task</h3>
+    <div class="note">
+        O assignment do mecânico vai para <span class="badge b-purple">SUPSIG</span> (aguardando
+        inspeção). A <b>task</b> só vai para <span class="badge b-purple">SUPSIG</span> quando o
+        <b>último</b> assignment ativo encerra — nesse momento também é preenchido o
+        <code>actual_end</code> (se vazio) e registrado histórico <code>SUPSIG</code> (MRO-126).
+    </div>
+
+    <!-- ==================== 9. RESUMO EXECUTIVO ==================== -->
+    <h2 class="section">9. Resumo Executivo (para os responsáveis de setor)</h2>
+    <ul>
+        <li><b>Pausa Curta (1):</b> o mecânico vai almoçar/descansar e <b>volta para a mesma
+            atribuição</b>. Nada muda na task.</li>
+        <li><b>Fim de Turno/Repasse (2):</b> o mecânico <b>sai da atribuição</b> (repasse).
+            Se havia outros mecânicos na task, ela continua. <b>Se era o último</b>, a task vai para
+            a <b>Programação</b> (<span class="badge b-orange">PENDING_PROG</span>).</li>
+        <li><b>Impedimentos (3/4/5):</b> o mecânico <b>pausa por um bloqueio</b> (material,
+            ferramenta, inspetor/engenharia). O assignment fica <span class="badge b-red">BLOCKED</span>
+            e a task recebe a flag de bloqueio correspondente. O mecânico <b>pode retomar</b> quando
+            o bloqueio for resolvido.</li>
+        <li><b>Conclusão (6):</b> o mecânico <b>terminou a parte dele</b>. O assignment vai para
+            inspeção (<span class="badge b-purple">SUPSIG</span>). Quando todos terminam, a task
+            também vai para inspeção.</li>
+    </ul>
+
+    <!-- ==================== RODAPÉ ==================== -->
+    <div class="doc-footer">
+        MRO System — Documento de apoio ao fluxo de apontamento (clock-out). Fase 01: documentação do
+        estado implementado. Em caso de dúvida sobre status ou regras, consulte o time de sistemas.
+    </div>
+</div>
+</body>
+</html>

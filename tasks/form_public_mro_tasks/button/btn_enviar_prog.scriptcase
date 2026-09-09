@@ -13,8 +13,8 @@ if ({status_code} == 'DRAFT') {
         sc_error_exit();
     }
 	*/
-    if (empty({estimated_hours}) || {estimated_hours} <= 0) {
-        sc_error_message("Obrigatório informar o HH (Horas Estimadas) antes de enviar para a Programação.");
+    if (empty({budgeted_labor_hours}) || {budgeted_labor_hours} <= 0) {
+        sc_error_message("Obrigatório informar o HH (Horas de Mão de Obra) antes de enviar para a Programação.");
         sc_error_exit();
     }
 }

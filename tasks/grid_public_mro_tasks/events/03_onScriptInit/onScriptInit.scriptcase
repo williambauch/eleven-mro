@@ -4,6 +4,15 @@
 // Aplica filtros automaticos na consulta: project_id via global e,
 // para usuarios com perfil exclusivo MECANICO, filtra por created_by.
 // ====================================================================
+// MRO-131 item 11 (FASE 2) - Layout de colunas por usuario.
+// O onApplicationInit (01) aplicou o sc_field_init_off nos extras reais
+// (escopo da macro). Aqui o metodo roda em modo 'display' (escopo do
+// sc_field_display): le sec_users.task_list_layout do usuario e liga/desliga
+// os 13 campos do layout conforme a lista (ou padrao se usuario nao tiver).
+// ====================================================================
+$var_layout_colunas = mCarregarLayoutColunas('display');
+
+// ====================================================================
 // 1. TRADUZ group_id da sessao para nomes legiveis (ex: 3 → MECANICO)
 // ====================================================================
 $ids_brutos = is_array([usr_groups]) ? implode(',', [usr_groups]) : [usr_groups];

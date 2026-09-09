@@ -1,4 +1,6 @@
-# Reunião_31-08_14h-Ferramentaria - Leonel e Nicolas  
+# Reunião_31-08_14h-Ferramentaria - Leonel e Nicolas  - MRO-134
+
+Ajustes Reunião : Ferramentaria 31/08 - Leonel e Nicolas 
 
 Oi Leonel, segue as anotações da reunião de 31/08 14:30 com a Ferramentaria com Nicolas. Favor, complementar se necessário.
  
@@ -40,6 +42,14 @@ Nesse cenário, a ferramenta não precisa necessariamente retornar fisicamente p
 A *sugestão apresentada pelo Nicolas* é utilizar os seguintes motivos: (Pausa Curta (Almoço / Descanso), Fim de Turno / Repasse, Impedimento: Falta de Material, Impedimento: Aguardando Ferramenta / GSE, Impedimento: Inspetor / Engenharia). Que são os motivos 1 a 5 apenas gerem um alerta para o mecânico, sem bloquear o encerramento.
 
 Já no status 6 — Timesheet Finalizado / Tarefa Concluída, a devolução da ferramenta seria obrigatória para permitir o encerramento do clock-out.
+
+= = = = = = = = = = = = >
+Em conversa com o Rodrigo, por videochamada, em 03/09, ele me explicou que o fechamento COMPLETED da JIC depende de outras etapas que ainda serão implementadas no sistema.
+
+Neste momento, no fechamento do timesheet, podemos focar apenas nessa etapa. Portanto, não há necessidade de ter uma trava tão rígida no momento do clock-out, pois isso pode atrapalhar o fluxo de trabalho.
+
+Sendo assim, em vez de bloquear o processo, vamos alertar o mecânico em todos os fechamentos, apenas para ciência. No encerramento final da JIC, realizado pela supervisão/inspeção ou dupla inspeção, todas as pendências serão tratadas e resolvidas para que a JIC possa ser finalizada.
+< = = = = = = = = = = = = = = = = 
 
 ---------------------
 

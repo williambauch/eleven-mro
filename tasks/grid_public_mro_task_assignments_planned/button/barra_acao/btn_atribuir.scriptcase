@@ -8,7 +8,7 @@
 // Display : btn
 // Formato : icon_text
 // Estados:
-//   - state1 | label="Atribuir" | fas fa-link | visual=yellow
+//   - state1 | label="Atribuir" | fas fa-link | visual=orange
 //
 // ── LIGAÇÃO ──────────────────────────────────────────
 // App destino: form_public_mro_task_assignments_planned (F)

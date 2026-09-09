@@ -1,0 +1,26 @@
+<?php
+
+// MRO-130: Card explicativo das Atribuicoes Bloqueadas (BLOCKED).
+// Exibe no topo da grid o que esta sendo listado e como o supervisor
+// desbloqueia uma atribuicao (sem acao no sistema - liberacao verbal +
+// Play do mecanico no cronometro).
+
+echo "
+<div style=' margin: 0 auto 16px auto; padding: 16px 20px; background: #ffffff; color: #374151; border-radius: 8px; border: 1px solid #e5e7eb; border-left: 6px solid #d93025; box-shadow: 0 1px 3px rgba(0,0,0,0.06); font-family: Roboto, sans-serif;'>
+    <div style='font-size: 18px; font-weight: 800; margin-bottom: 6px; color: #1f2937;'>
+        <i class='fas fa-lock'></i> Atribuições Bloqueadas (BLOCKED)
+    </div>
+    <div style='font-size: 13px; line-height: 1.6; color: #4b5563;'>
+        <p style='margin: 0 0 8px 0;'>
+            <b style='color:#b45309;'>O que aparece aqui:</b>
+            as atribuições que ficaram em <code style='background:#f3f4f6; padding:1px 5px; border-radius:3px; color:#b45309;'>BLOCKED</code>
+            após um impedimento (material, ferramenta/GSE, inspetor/engenharia) ou abertura de Não Rotina. |  <b style='color:#b45309;'>Como desbloquear:</b>
+            não é preciso nenhuma ação no sistema. Quando o problema for resolvido, basta
+            <b>permitir verbalmente</b> que o mecânico acesse a atribuição pelo <b>painel dele</b> e
+            clique em <b>Play (clock-in)</b> no cronômetro — o assignment volta automaticamente de
+            <code style='background:#f3f4f6; padding:1px 5px; border-radius:3px; color:#b45309;'>BLOCKED</code>
+            para <code style='background:#f3f4f6; padding:1px 5px; border-radius:3px; color:#b45309;'>IN_PROGRESS</code>.
+        </p>
+    </div>
+</div>
+";

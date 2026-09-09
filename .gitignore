@@ -1,2 +1,6 @@
 # Credenciais e configuracoes locais com senhas
 .vscode/dbhub-config.toml
+
+# Documentacao baixada do site ScriptCase (contem exemplos com chaves - push protection)
+_DOCS/Macros - Scriptcase Low-Code Documentation.html
+_DOCS/Macros - Scriptcase Low-Code Documentation_files/

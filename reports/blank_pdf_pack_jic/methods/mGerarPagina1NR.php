@@ -37,7 +37,9 @@ function mGerarPagina1NR($pdf, $data)
             $var_defer_reason  = trim($data['deferment_reason']);
             $var_is_rii        = $data['is_rii'];
             $var_defer_status  = $data['deferment_status'];
-            $var_has_tools     = (int)$data['has_tools'];
+            $var_has_tools     = (int)$data['is_calibrated_tool'];
+            // Regra MRO-131: o sim/nao de ferramentas calibraveis vem do
+            // flag is_calibrated_tool da task (importacao P6).
 
             // Fonte: 12px normal -> 9pt
             $pdf->SetFont('helvetica', '', 9);

@@ -8,7 +8,6 @@ SELECT
     t.target_end AS target_end,
     t.project_id AS project_id,
     t.skill_code AS skill_code,
-    t.estimated_hours AS estimated_hours,
     t.is_blocked_material AS is_blocked_material,
     t.is_blocked_predecessor AS is_blocked_predecessor,
     t.is_predecessor_manual AS is_predecessor_manual,

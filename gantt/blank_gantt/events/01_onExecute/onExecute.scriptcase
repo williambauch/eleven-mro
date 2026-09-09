@@ -29,6 +29,28 @@ error_reporting(E_ALL);
 $var_usuario_logado = (isset([usr_login]) && !empty([usr_login])) ? trim([usr_login]) : 'SISTEMA_GANTT';
 
 // ----------------------------------------------------------------------------
+// CAPTURA DO FILTRO DE PROJETO (global de sessao)
+// Fica no topo porque o AJAX GET_DATASOURCE tambem precisa saber quais projetos
+// filtrar ao montar o datasource atualizado (sem reload de pagina).
+// ----------------------------------------------------------------------------
+// Prioridade 1: [glo_project_ids] - lista separada por virgula (multi-projeto)
+// Prioridade 2: [glo_project_id]  - projeto unico (compatibilidade)
+$var_project_ids = array();
+
+if (isset([glo_project_ids]) && !empty([glo_project_ids])) {
+    foreach (explode(',', (string)[glo_project_ids]) as $var_p) {
+        $var_p = trim($var_p);
+        if (preg_match('/^\d+$/', $var_p)) {
+            $var_project_ids[] = (int)$var_p;
+        }
+    }
+}
+
+if (empty($var_project_ids) && isset([glo_project_id]) && !empty([glo_project_id]) && preg_match('/^\d+$/', (string)[glo_project_id])) {
+    $var_project_ids[] = (int)[glo_project_id];
+}
+
+// ----------------------------------------------------------------------------
 // 1. PROCESSAMENTO AJAX (BACKEND) - mesmo padrao das blanks do projeto
 // ----------------------------------------------------------------------------
 if (isset($_POST['action_gantt'])) {
@@ -54,16 +76,25 @@ if (isset($_POST['action_gantt'])) {
             die();
         }
 
-        // Consulta a tarefa para saber se e NRC e qual o parent atual
+        // Consulta a tarefa para saber se e NRC, qual o parent atual e o status
         // (parent_task_id preserva a origem da NRC na rotina-mae)
-        $var_sql_task = "SELECT is_nrc, parent_task_id, phase_code
+        $var_sql_task = "SELECT is_nrc, parent_task_id, phase_code, status_code
                          FROM mro_tasks
                          WHERE task_id = " . $var_task_id;
         sc_lookup(rs_task_atual, $var_sql_task);
 
         $var_task_eh_nrc = false;
+        $var_task_status = '';
         if ({rs_task_atual} !== false && is_array({rs_task_atual}) && count({rs_task_atual}) > 0) {
             $var_task_eh_nrc = (!empty({rs_task_atual[0][0]}) && {rs_task_atual[0][0]} == true) ? true : false;
+            $var_task_status = (!empty({rs_task_atual[0][3]})) ? trim({rs_task_atual[0][3]}) : '';
+        }
+
+        // Bloqueia edicao de tasks em status que travam o planejamento (mesma regra do
+        // form_public_mro_tasks: RELEASED/COMPLETED/CANCELLED nao podem ter datas alteradas)
+        if (in_array($var_task_status, array('RELEASED', 'COMPLETED', 'CANCELLED'))) {
+            echo json_encode(array('status' => 'error', 'msg' => 'Tarefa em status ' . $var_task_status . ' nao pode ser editada pelo Gantt. Libere a tarefa para planejamento antes de alterar as datas.'));
+            die();
         }
 
         $var_task_name = isset($_POST['task_name']) ? addslashes(trim($_POST['task_name'])) : '';
@@ -114,6 +145,15 @@ if (isset($_POST['action_gantt'])) {
                 // Fase UNASSIGNED e virtual (task sem phase_code) - nunca e mudanca real
                 $var_eh_mesma_fase = (strcasecmp($var_fase_linha_raw, $var_fase_atual_san) === 0)
                                   || (strcasecmp($var_fase_linha_raw, 'UNASSIGNED') === 0 && empty($var_fase_atual));
+
+                // MRO-131 item 09: grupo PENDENTE (fases sem cadastro em mro_project_phases)
+                // e virtual - a task esta agrupada ali porque sua fase nao foi cadastrada.
+                // Arrasto horizontal (editar datas) dentro desse grupo NAO e mudanca de fase:
+                // permite ajustar datas normalmente. A fase so sera definida/alterada quando
+                // a task for arrastada para um grupo de fase REAL (cadastrada).
+                if (strcasecmp($var_fase_linha_raw, 'PENDENTE') === 0) {
+                    $var_eh_mesma_fase = true;
+                }
 
                 if (!$var_eh_mesma_fase) {
                     // NRC nao pode mudar de fase pelo arrasto: segue a fase da rotina-mae
@@ -177,30 +217,129 @@ if (isset($_POST['action_gantt'])) {
         die();
     }
 
+    // ========================================================================
+    // ACAO: GET_DATASOURCE - devolve o JSON do datasource atualizado
+    // Usado ao fechar o modal do form (form_public_mro_tasks): o front chama
+    // esta acao e atualiza o Gantt via updateDataSource() SEM recarregar a pagina.
+    // ========================================================================
+    if ($var_action == 'GET_DATASOURCE') {
+        if (empty($var_project_ids)) {
+            echo json_encode(array('status' => 'error', 'msg' => 'Projeto nao informado.'));
+            die();
+        }
+
+        // Monta o WHERE (mesma logica do fluxo principal)
+        $var_where = '';
+        if (count($var_project_ids) == 1) {
+            $var_where = ' WHERE project_id = ' . $var_project_ids[0];
+        } else {
+            $var_where = ' WHERE project_id IN (' . implode(', ', $var_project_ids) . ')';
+        }
+
+        // Mesmo SELECT do fluxo principal (view + tratamento de datas do item 10)
+        $var_sql = "SELECT 
+                        id_unico, 
+                        id_pai, 
+                        codigo_atividade,
+                        nome_tarefa, 
+                        data_inicio_str as data_inicio, 
+                        data_fim_str as data_fim, 
+                        progresso, 
+                        tipo, 
+                        predecessores,
+                        fase_sem_cadastro,
+                        is_milestone 
+                    FROM view_gantt_datasource" . $var_where . "
+                    ORDER BY phase_sort ASC, task_sort_date ASC";
+
+        sc_select(rs, $var_sql);
+
+        $var_data = array();
+
+        if (isset($rs->fields)) {
+            while (!$rs->EOF) {
+                // TRATAMENTO CRITICO: Se id_pai for vazio, o Syncfusion exige 'null' puro
+                $var_pai = trim($rs->fields['id_pai']);
+                $var_parent_id = ($var_pai === '') ? null : $var_pai;
+
+                $var_id_unico = (string)$rs->fields['id_unico'];
+                $var_editavel = (preg_match('/^\d+$/', $var_id_unico)) ? true : false;
+
+                // SANITIZACAO DE IDS (espaco/barra -> '_')
+                $var_id_unico_san = str_replace(array(' ', '/'), '_', $var_id_unico);
+                $var_id_pai_san   = ($var_parent_id === null) ? null : str_replace(array(' ', '/'), '_', $var_parent_id);
+
+                // Mesmo tratamento de datas do fluxo principal (MRO-131 item 10):
+                // is_milestone e o unico fator de milestone; task comum sempre barra de 1 dia.
+                // Task de 1 dia usa Duration=1 (nao soma +1 dia no fim - gerava duracao 2).
+                $var_data_inicio = $rs->fields['data_inicio'];
+                $var_data_fim    = $rs->fields['data_fim'];
+                $var_eh_milestone_real = (!empty($rs->fields['is_milestone']) && $rs->fields['is_milestone'] == true);
+                $var_duration = null;
+
+                if ($var_eh_milestone_real) {
+                    if ($var_data_fim === null || $var_data_fim === '') {
+                        $var_data_fim = $var_data_inicio;
+                    }
+                } else {
+                    if ($var_data_inicio === null || $var_data_inicio === '') {
+                        $var_data_fim = null;
+                    } else {
+                        $var_dt_ini_ts = strtotime(substr($var_data_inicio, 0, 10));
+                        if ($var_data_fim === null || $var_data_fim === '') {
+                            $var_data_fim = $var_data_inicio;
+                            $var_duration = 1;
+                        } elseif (strtotime(substr($var_data_fim, 0, 10)) <= $var_dt_ini_ts) {
+                            $var_data_fim = $var_data_inicio;
+                            $var_duration = 1;
+                        }
+                    }
+                }
+
+                $var_url_edit = '';
+                if ($var_editavel) {
+                    $var_url_edit = sc_make_link(form_public_mro_tasks, task_id=$var_id_unico);
+                }
+
+                $var_fase_pendente = ($rs->fields['fase_sem_cadastro'] == true);
+                $var_nome_exibicao = $rs->fields['nome_tarefa'];
+                if ($var_fase_pendente && $rs->fields['tipo'] == 'PHASE') {
+                    $var_nome_exibicao = "\u{26A0} " . $var_nome_exibicao;
+                }
+
+                $var_data[] = array(
+                    'TaskId'      => $var_id_unico_san,
+                    'TaskCode'    => $rs->fields['codigo_atividade'],
+                    'TaskName'    => $var_nome_exibicao,
+                    'StartDate'   => $var_data_inicio,
+                    'EndDate'     => $var_data_fim,
+                    'Duration'    => $var_duration,
+                    'Progress'    => (int)$rs->fields['progresso'],
+                    'ParentId'    => $var_id_pai_san,
+                    'Predecessor' => $rs->fields['predecessores'],
+                    'Type'        => $rs->fields['tipo'],
+                    'IsEditable'  => $var_editavel,
+                    'FaseSemCadastro' => $var_fase_pendente,
+                    'IsMilestoneReal' => $var_eh_milestone_real,
+                    'FormTaskUrl' => $var_url_edit
+                );
+                $rs->MoveNext();
+            }
+            $rs->Close();
+        }
+
+        echo json_encode(array('status' => 'success', 'data' => $var_data));
+        die();
+    }
+
     echo json_encode(array('status' => 'error', 'msg' => 'Acao nao reconhecida.'));
     die();
 }
 
 // ----------------------------------------------------------------------------
-// 2. CAPTURA DO FILTRO DE PROJETO (vindo de outra aplicacao)
+// 3. VALIDACAO DO FILTRO E MONTAGEM DO HEADER (fluxo normal, nao-AJAX)
+// O $var_project_ids ja foi capturado no topo (tambem usado pelo GET_DATASOURCE).
 // ----------------------------------------------------------------------------
-// Prioridade 1: [glo_project_ids] - lista separada por virgula (multi-projeto)
-// Prioridade 2: [glo_project_id]  - projeto unico (compatibilidade)
-$var_project_ids = array();
-
-if (isset([glo_project_ids]) && !empty([glo_project_ids])) {
-    foreach (explode(',', (string)[glo_project_ids]) as $var_p) {
-        $var_p = trim($var_p);
-        if (preg_match('/^\d+$/', $var_p)) {
-            $var_project_ids[] = (int)$var_p;
-        }
-    }
-}
-
-if (empty($var_project_ids) && isset([glo_project_id]) && !empty([glo_project_id]) && preg_match('/^\d+$/', (string)[glo_project_id])) {
-    $var_project_ids[] = (int)[glo_project_id];
-}
-
 // Validacao: exige ao menos um projeto
 if (empty($var_project_ids)) {
     echo "<html><body style='font-family:Roboto,Arial,sans-serif;background:#f4f6f8;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
@@ -265,16 +404,24 @@ $var_link_voltar = sc_make_link(grid_public_mro_projects);
 // ----------------------------------------------------------------------------
 // 4. DADOS DO GANTT (view_gantt_datasource)
 // ----------------------------------------------------------------------------
+// MRO-131 item 10: a view fornece as datas em DOIS formatos:
+//   - data_inicio/data_fim      : timestamp original (fallback das regras da task)
+//   - data_inicio_str/data_fim_str: texto com hora local explicita (T00:00:00)
+// O Gantt consome a versao _str: o JS new Date() interpreta 'YYYY-MM-DDT00:00:00'
+// como meia-noite LOCAL. Com 'YYYY-MM-DD' puro o navegador trata como UTC e
+// desloca 1 dia no fuso -03:00 (ex.: fim 02/06 vira 01/06).
 $var_sql = "SELECT 
                 id_unico, 
                 id_pai, 
                 codigo_atividade,
                 nome_tarefa, 
-                to_char(data_inicio, 'YYYY-MM-DD') as data_inicio, 
-                to_char(data_fim, 'YYYY-MM-DD') as data_fim, 
+                data_inicio_str as data_inicio, 
+                data_fim_str as data_fim, 
                 progresso, 
                 tipo, 
-                predecessores 
+                predecessores,
+                fase_sem_cadastro,
+                is_milestone 
             FROM view_gantt_datasource" . $var_where . "
             ORDER BY phase_sort ASC, task_sort_date ASC";
 
@@ -298,18 +445,50 @@ if (isset($rs->fields)) {
         $var_id_unico_san = str_replace(array(' ', '/'), '_', $var_id_unico);
         $var_id_pai_san   = ($var_parent_id === null) ? null : str_replace(array(' ', '/'), '_', $var_parent_id);
 
-        // Tratamento de data fim: se vazia ou igual a data de inicio (mesmo dia),
-        // o Syncfusion trata como milestone (hexagono). Para tasks/NRC de 1 dia,
-        // soma 1 dia no fim para exibir como barra normal.
+        // =========================================================================
+        // TRATAMENTO DE DATAS (MRO-131 item 10)
+        // O Syncfusion transforma em milestone (hexagono) quando a task tem duracao
+        // 0 - ou seja, quando data_fim <= data_inicio OU fim inexistente/invalido.
+        // A regra de negocio do MRO: o UNICO fator que define milestone e o campo
+        // is_milestone da tabela mro_tasks. Logo, para toda task que NAO e milestone
+        // real, garantimos aqui uma barra de pelo menos 1 dia.
+        // Formato usado: YYYY-MM-DDT00:00:00 (hora local explicita) - o JS new Date()
+        // interpreta como meia-noite LOCAL. Com 'YYYY-MM-DD' puro o navegador trata
+        // como UTC e desloca 1 dia no fuso -03:00.
+        // Tasks de 1 dia (fim == inicio): usamos Duration = 1 (em vez de somar +1 dia
+        // no fim, que fazia o Syncfusion calcular 2 dias de duracao). Multi-dia segue
+        // com EndDate normal (o Syncfusion calcula a duracao por dias corridos).
+        // =========================================================================
         $var_data_inicio = $rs->fields['data_inicio'];
         $var_data_fim    = $rs->fields['data_fim'];
+        $var_eh_milestone_real = (!empty($rs->fields['is_milestone']) && $rs->fields['is_milestone'] == true);
+        $var_duration = null; // null = Syncfusion calcula pela diferenca de datas
 
-        if ($var_data_fim === null || $var_data_fim === '') {
-            $var_data_fim = $var_data_inicio;
-        }
-
-        if ($var_editavel && $var_data_inicio != '' && $var_data_fim == $var_data_inicio) {
-            $var_data_fim = date('Y-m-d', strtotime($var_data_inicio . ' +1 day'));
+        if ($var_eh_milestone_real) {
+            // Milestone real: data unica (inicio) - o Syncfusion exibe como marco
+            if ($var_data_fim === null || $var_data_fim === '') {
+                $var_data_fim = $var_data_inicio;
+            }
+        } else {
+            // Task/NRC comum: garante barra de pelo menos 1 dia.
+            // Cobre: fim nulo, fim == inicio, fim < inicio (dado errado/inconsistente).
+            if ($var_data_inicio === null || $var_data_inicio === '') {
+                // Sem data de inicio: sem barra (fica sem datas no Gantt)
+                $var_data_fim = null;
+            } else {
+                $var_dt_ini_ts = strtotime(substr($var_data_inicio, 0, 10));
+                if ($var_data_fim === null || $var_data_fim === '') {
+                    // Fim ausente -> 1 dia de trabalho (barra comeca no inicio)
+                    $var_data_fim = $var_data_inicio;
+                    $var_duration = 1;
+                } elseif (strtotime(substr($var_data_fim, 0, 10)) <= $var_dt_ini_ts) {
+                    // Fim igual ou anterior ao inicio -> 1 dia de trabalho
+                    // (nao soma +1 dia no fim: isso gerava duracao 2 no Syncfusion)
+                    $var_data_fim = $var_data_inicio;
+                    $var_duration = 1;
+                }
+                // else: fim > inicio (multi-dia) - mantem EndDate e duracao calculada
+            }
         }
 
         // Link do form por task (apenas tasks editaveis) - montado com o task_id real.
@@ -320,17 +499,28 @@ if (isset($rs->fields)) {
             $var_url_edit = sc_make_link(form_public_mro_tasks, task_id=$var_id_unico);
         }
 
+        // MRO-131 item 09: marca as fases sem cadastro (aguardando Digex)
+        $var_fase_pendente = ($rs->fields['fase_sem_cadastro'] == true);
+        $var_nome_exibicao = $rs->fields['nome_tarefa'];
+        if ($var_fase_pendente && $rs->fields['tipo'] == 'PHASE') {
+            // \u{26A0} (aspas duplas + chaves) = emoji de alerta (⚠) no PHP 7+
+            $var_nome_exibicao = "\u{26A0} " . $var_nome_exibicao;
+        }
+
         $data[] = array(
             'TaskId'      => $var_id_unico_san,
             'TaskCode'    => $rs->fields['codigo_atividade'],
-            'TaskName'    => $rs->fields['nome_tarefa'],
+            'TaskName'    => $var_nome_exibicao,
             'StartDate'   => $var_data_inicio,
             'EndDate'     => $var_data_fim,
+            'Duration'    => $var_duration,
             'Progress'    => (int)$rs->fields['progresso'],
             'ParentId'    => $var_id_pai_san,
             'Predecessor' => $rs->fields['predecessores'],
             'Type'        => $rs->fields['tipo'],
             'IsEditable'  => $var_editavel,
+            'FaseSemCadastro' => $var_fase_pendente,
+            'IsMilestoneReal' => $var_eh_milestone_real,
             'FormTaskUrl' => $var_url_edit
         );
         $rs->MoveNext();
@@ -371,7 +561,6 @@ $json_datasource = json_encode($data) ?: '[]';
         }
 
         .btn-voltar-filtro {
-            margin-left: auto;
             background: #edf2f7;
             border: 1px solid #cbd5e0;
             color: #2d3748;
@@ -386,6 +575,66 @@ $json_datasource = json_encode($data) ?: '[]';
             transition: all 0.2s ease;
         }
         .btn-voltar-filtro:hover { background: #e2e8f0; border-color: #a0aec0; }
+
+        /* Botao de legenda (modal de ajuda com as cores do Gantt) */
+        .btn-legenda {
+            background: #6c3483;
+            border: 1px solid #5b2c6f;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 4px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Roboto', 'Segoe UI', Tahoma, sans-serif;
+        }
+        .btn-legenda:hover { background: #7d3c98; border-color: #6c3483; }
+
+        .header-acoes {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Modal de legenda (mesmo padrao visual do modal da task) */
+        #ganttModalLegenda {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,.55); z-index: 9998;
+            display: none; align-items: center; justify-content: center;
+        }
+        #ganttModalLegenda .legenda-box {
+            background: #fff; width: 580px; max-width: 94%;
+            max-height: 88%; border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0,0,0,.3);
+            display: flex; flex-direction: column; overflow: hidden;
+            font-family: 'Roboto', 'Segoe UI', Tahoma, sans-serif;
+        }
+        #ganttModalLegenda .legenda-corpo {
+            padding: 16px 20px; overflow: auto; font-size: 13px;
+            color: #2d3748; line-height: 1.7;
+        }
+        #ganttModalLegenda .legenda-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 7px 0; border-bottom: 1px solid #edf2f7;
+        }
+        #ganttModalLegenda .legenda-item:last-child { border-bottom: none; }
+        #ganttModalLegenda .legenda-swatch {
+            min-width: 44px; height: 16px; border-radius: 3px;
+            border: 1px solid rgba(0,0,0,.12); flex-shrink: 0;
+        }
+        #ganttModalLegenda .legenda-dicas { margin-top: 10px; }
+        #ganttModalLegenda .legenda-dicas li { margin-bottom: 4px; }
+        #ganttModalLegenda h4 {
+            margin: 12px 0 4px; font-size: 13px; color: #1a202c;
+            text-transform: uppercase; letter-spacing: .4px;
+        }
+        #ganttModalLegenda h4:first-child { margin-top: 0; }
 
         .badge-projeto {
             background: #1a202c;
@@ -427,7 +676,10 @@ $json_datasource = json_encode($data) ?: '[]';
     <div class="dashboard-header">
         MRO System - Gantt de Fases
         <span class="badge-projeto"><?php echo $var_proj_descricao; ?></span>
-        <a class="btn-voltar-filtro" href="<?php echo $var_link_voltar; ?>" title="Voltar aos projetos">&#8592; Voltar Projetos</a>
+        <div class="header-acoes">
+            <button type="button" class="btn-legenda" onclick="abrirModalLegenda()" title="Legenda das cores e dicas de uso">&#9432; Legenda</button>
+            <a class="btn-voltar-filtro" href="<?php echo $var_link_voltar; ?>" title="Voltar aos projetos">&#8592; Voltar Projetos</a>
+        </div>
     </div>
     <div class="dashboard-sub">
         <div class="sub-linha">
@@ -438,11 +690,36 @@ $json_datasource = json_encode($data) ?: '[]';
 
     <div id="GanttContainer"></div>
 
+    <!-- =========================================================================
+         MODAL DE LEGENDA (cores e dicas de uso do Gantt)
+         Criado vazio no HTML; o conteudo e preenchido por abrirModalLegenda().
+         ========================================================================= -->
+    <div id="ganttModalLegenda">
+        <div class="legenda-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1a202c;color:#fff;font-size:14px;font-weight:600;">
+                <span>Legenda do Gantt</span>
+                <button type="button" onclick="fecharModalLegenda()" style="background:#e53e3e;border:none;color:#fff;font-size:12px;font-weight:600;padding:5px 12px;border-radius:4px;cursor:pointer;">Fechar</button>
+            </div>
+            <div class="legenda-corpo" id="ganttLegendaConteudo"></div>
+        </div>
+    </div>
+
     <script>
         // =========================================================================
         // INJETANDO OS JSONS GERADOS PELO PHP NO JAVASCRIPT
         // =========================================================================
         var ganttData = <?php echo $json_datasource; ?>;
+
+        // =========================================================================
+        // DEBUG TEMPORARIO (fase de testes MRO-131)
+        // Logs no console para facilitar o diagnostico do Gantt.
+        // Para remover depois: trocar GANTT_DEBUG para false (ou apagar os logGantt).
+        // =========================================================================
+        var GANTT_DEBUG = true;
+        function logGantt() {
+            if (!GANTT_DEBUG) return;
+            console.log.apply(console, arguments);
+        }
 
         // =========================================================================
         // UTILITARIOS
@@ -454,6 +731,72 @@ $json_datasource = json_encode($data) ?: '[]';
             var mes = ('0' + (d.getMonth() + 1)).slice(-2);
             var dia = ('0' + d.getDate()).slice(-2);
             return d.getFullYear() + '-' + mes + '-' + dia;
+        }
+
+        // Formata data no padrao pt-BR (dd/mm/aaaa) para o tooltip do Gantt.
+        // O tooltip nativo usa o formato da culture (americano), entao forca o BR.
+        // Aceita "YYYY-MM-DD" (ISO) ou Date - trata sem deslocamento de fuso.
+        function formatarDataBR(dt) {
+            if (!dt) return '-';
+            var m, dia, ano;
+            if (typeof dt === 'string') {
+                var partes = dt.slice(0, 10).split('-');
+                if (partes.length === 3 && partes[0].length === 4) {
+                    ano = partes[0]; mes = partes[1]; dia = partes[2];
+                    return dia + '/' + mes + '/' + ano;
+                }
+            }
+            var d = new Date(dt);
+            if (isNaN(d.getTime())) return '-';
+            mes = ('0' + (d.getMonth() + 1)).slice(-2);
+            dia = ('0' + d.getDate()).slice(-2);
+            return dia + '/' + mes + '/' + d.getFullYear();
+        }
+
+        // Converte dias em texto amigavel (ex.: 1 day -> "1 dia", 3 -> "3 dias")
+        function formatarDuracaoBR(dias) {
+            if (dias === null || dias === undefined || isNaN(dias)) return '-';
+            dias = Math.round(dias);
+            return dias + (dias === 1 ? ' dia' : ' dias');
+        }
+
+        // Template do tooltip em pt-BR (usado via tooltipSettings.taskbar)
+        function tooltipTemplateBR(args) {
+            var d = args.data || args || {};
+            // No Syncfusion o tooltip de taskbar recebe o objeto com ganttProperties;
+            // as datas ficam em ganttProperties.taskData (fallback abaixo)
+            var td = (d.ganttProperties && d.ganttProperties.taskData) ? d.ganttProperties.taskData : d;
+            var nome = td.TaskName || td.taskName || d.TaskName || d.taskName || '';
+            var ini = td.StartDate || td.startDate || d.StartDate || d.startDate;
+            var fim = td.EndDate || td.endDate || d.EndDate || d.endDate;
+            var dur = (td.Duration !== undefined && td.Duration !== null) ? td.Duration
+                    : (d.Duration !== undefined && d.Duration !== null) ? d.Duration
+                    : (td.duration !== undefined && td.duration !== null) ? td.duration : d.duration;
+            var prog = (td.Progress !== undefined && td.Progress !== null) ? td.Progress : d.Progress;
+            prog = (prog === undefined || prog === null) ? 0 : prog;
+
+            // Se a duracao nao veio preenchida, calcula de Inicio ate Fim (em dias).
+            // Usa diff em ms / (24h) para nao depender do fuso. Se faltar alguma data, mantem '-'.
+            if ((dur === undefined || dur === null || isNaN(dur)) && ini && fim) {
+                var dIni = new Date(ini);
+                var dFim = new Date(fim);
+                if (!isNaN(dIni.getTime()) && !isNaN(dFim.getTime())) {
+                    // Compara apenas a parte da data (zera hora) para diff em dias inteiros
+                    var a = Date.UTC(dIni.getFullYear(), dIni.getMonth(), dIni.getDate());
+                    var b = Date.UTC(dFim.getFullYear(), dFim.getMonth(), dFim.getDate());
+                    dur = Math.round((b - a) / 86400000) + 1; // +1 inclui o dia inicial
+                }
+            }
+
+            var html = '<div style="padding:8px 12px;font-family:Roboto,sans-serif;font-size:12px;color:#ffffff;line-height:1.7;">';
+            html += '<div style="font-weight:600;max-width:320px;margin-bottom:4px;color:#ffffff;">' + (nome || '') + '</div>';
+            html += '<table style="border-collapse:collapse;font-size:12px;color:#ffffff;">';
+            html += '<tr><td style="padding-right:10px;color:#cbd5e0;">Início</td><td style="font-weight:500;color:#ffffff;">' + formatarDataBR(ini) + '</td></tr>';
+            html += '<tr><td style="padding-right:10px;color:#cbd5e0;">Fim</td><td style="font-weight:500;color:#ffffff;">' + formatarDataBR(fim) + '</td></tr>';
+            html += '<tr><td style="padding-right:10px;color:#cbd5e0;">Duração</td><td style="font-weight:500;color:#ffffff;">' + formatarDuracaoBR(dur) + '</td></tr>';
+            html += '<tr><td style="padding-right:10px;color:#cbd5e0;">Progresso</td><td style="font-weight:500;color:#ffffff;">' + prog + '%</td></tr>';
+            html += '</table></div>';
+            return html;
         }
 
         // Aviso discreto (toast) para nao recarregar a pagina a cada edicao
@@ -470,15 +813,98 @@ $json_datasource = json_encode($data) ?: '[]';
             setTimeout(function(){ el.style.opacity = '0'; }, 2500);
         }
 
+        // MRO-131 item 09/10: campos custom (Type, IsEditable, FormTaskUrl,
+        // FaseSemCadastro) ficam SOMENTE dentro de taskData no record interno do
+        // Syncfusion (nao sao copiados para o topo). Este helper normaliza o acesso:
+        // recebe o record/args.data e devolve o objeto com os campos custom no topo.
+        function lerDadosTask(origem) {
+            var dados = origem || {};
+            if (Array.isArray(dados)) { dados = dados[0]; }
+            if (!dados || typeof dados !== 'object') { return {}; }
+            var td = (dados.taskData && typeof dados.taskData === 'object') ? dados.taskData : dados;
+            var normalizado = {
+                TaskId: dados.TaskId !== undefined ? dados.TaskId : td.TaskId,
+                TaskName: dados.TaskName !== undefined ? dados.TaskName : td.TaskName,
+                StartDate: dados.StartDate !== undefined ? dados.StartDate : td.StartDate,
+                EndDate: dados.EndDate !== undefined ? dados.EndDate : td.EndDate,
+                ParentId: dados.ParentId !== undefined ? dados.ParentId : td.ParentId,
+                Type: td.Type !== undefined ? td.Type : dados.Type,
+                IsEditable: td.IsEditable !== undefined ? td.IsEditable : dados.IsEditable,
+                FormTaskUrl: td.FormTaskUrl !== undefined ? td.FormTaskUrl : dados.FormTaskUrl,
+                FaseSemCadastro: td.FaseSemCadastro !== undefined ? td.FaseSemCadastro : dados.FaseSemCadastro
+            };
+            logGantt('[Gantt][lerDadosTask]', normalizado);
+            return normalizado;
+        }
+
+        // =========================================================================
+        // MODAL DE LEGENDA (cores e dicas de uso do Gantt)
+        // =========================================================================
+        function abrirModalLegenda() {
+            var corpo = document.getElementById('ganttLegendaConteudo');
+            if (!corpo) return;
+
+            function swatch(cor) {
+                return '<div class="legenda-swatch" style="background:' + cor + '"></div>';
+            }
+            function item(cor, texto) {
+                return '<div class="legenda-item">' + swatch(cor) + '<span>' + texto + '</span></div>';
+            }
+
+            var html = '';
+            html += '<h4>Cores das barras</h4>';
+            html += item('#212529', '<strong>Projeto</strong> - linha de agrupamento (nao editavel pelo Gantt)');
+            html += item('#6c757d', '<strong>Fase cadastrada</strong> em mro_project_phases - agrupamento (nao editavel)');
+            html += item('#8e44ad', '<strong>Fase sem cadastro</strong> em mro_project_phases (roxo) - aguardando a Digex cadastrar; aparece com aviso de alerta antes do nome e fora de ordem');
+            html += item('#007bff', '<strong>Tarefa (rotina)</strong> - editavel: arraste a barra ou edite a celula');
+            html += item('#fd7e14', '<strong>NRC (nao rotina)</strong> - editavel; segue a fase da rotina de origem');
+            html += '<h4>Dicas de uso</h4>';
+            html += '<ul class="legenda-dicas">';
+            html += '<li><strong>Editar datas:</strong> arraste a barra na timeline (inicio/fim) - salva automaticamente ao soltar.</li>';
+            html += '<li><strong>Editar nome:</strong> duplo clique no texto da coluna ou edite a celula.</li>';
+            html += '<li><strong>Abrir form completo:</strong> duplo clique na barra da tarefa abre o cadastro em modal.</li>';
+            html += '<li><strong>Nao editaveis:</strong> linhas de Projeto e Fase (agrupamento) nao podem ser arrastadas nem alteradas aqui.</li>';
+            html += '<li><strong>NRC e fase:</strong> a nao rotina nao muda de fase pelo arrasto - ela acompanha a rotina mae.</li>';
+            html += '<li><strong>Fase sem cadastro:</strong> cadastre a fase no form_public_mro_project_phases que a tarefa sai do grupo pendente automaticamente.</li>';
+            html += '</ul>';
+            html += '<h4>Porcentagem de progresso (%)</h4>';
+            html += '<ul class="legenda-dicas">';
+            html += '<li>O preenchimento da barra (Progresso) e derivado do <strong>Status Code</strong> da tarefa na view <em>view_gantt_datasource</em>:</li>';
+            html += '<li><strong>COMPLETED</strong> (Concluida) -&gt; barra 100% preenchida.</li>';
+            html += '<li><strong>IN_PROGRESS</strong> (Em Execucao) -&gt; barra 50% preenchida.</li>';
+            html += '<li><strong>Demais status</strong> (PLANNED, DRAFT, RELEASED, PENDING_*, etc.) -&gt; barra 0%.</li>';
+            html += '<li>Regra de negocio: o percentual nao e editado manualmente no Gantt - ele reflete automaticamente o status da tarefa no cadastro.</li>';
+            html += '</ul>';
+
+            corpo.innerHTML = html;
+            document.getElementById('ganttModalLegenda').style.display = 'flex';
+        }
+
+        function fecharModalLegenda() {
+            var el = document.getElementById('ganttModalLegenda');
+            if (el) { el.style.display = 'none'; }
+        }
+
+        // Fecha ao clicar fora da caixa (overlay)
+        document.addEventListener('click', function(e) {
+            var modal = document.getElementById('ganttModalLegenda');
+            if (modal && modal.style.display === 'flex' && e.target === modal) {
+                fecharModalLegenda();
+            }
+        });
+
         // =========================================================================
         // MODAL DO FORM DA TAREFA (form_public_mro_tasks)
-        // Abre o form completo em um modal simples (iframe) e, ao fechar,
-        // recarrega o Gantt para refletir as alteracoes feitas no form.
+        // Abre o form completo em um modal simples (iframe) e, ao fechar, atualiza
+        // o datasource via AJAX (sem reload) mantendo o foco na task editada.
         // =========================================================================
         var modalTask = null;
+        var taskIdModalAtual = null;   // task aberta no modal (para focar apos atualizar)
+        var ganttScrollInicialFeito = false; // scroll automatico so no 1o carregamento
 
-        function abrirModalTask(url) {
+        function abrirModalTask(url, taskId) {
             if (modalTask) { fecharModalTask(); }
+            taskIdModalAtual = taskId || null;
 
             modalTask = document.createElement('div');
             modalTask.id = 'ganttModalTask';
@@ -511,8 +937,113 @@ $json_datasource = json_encode($data) ?: '[]';
             if (modalTask) {
                 document.body.removeChild(modalTask);
                 modalTask = null;
-                // Ao fechar, recarrega o Gantt para refletir as alteracoes
+                // Ao fechar, busca o datasource atualizado via AJAX e atualiza o Gantt
+                // sem recarregar a pagina (as alteracoes do form refletem na hora).
+                recarregarDatasourceGantt();
+            }
+        }
+
+        // =========================================================================
+        // RECARREGAR DATASOURCE DO GANTT VIA AJAX (sem reload de pagina)
+        // Chama a acao GET_DATASOURCE (mesmo SELECT do carregamento) e aplica o
+        // resultado com updateDataSource() do Syncfusion. Se falhar, cai no reload
+        // (comportamento antigo) para nao perder as alteracoes.
+        // =========================================================================
+        function recarregarDatasourceGantt() {
+            var params = 'action_gantt=GET_DATASOURCE';
+            avisarGantt('Atualizando Gantt...');
+
+            fetch('', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: params
+            })
+            .then(function(resp) { return resp.json(); })
+            .then(function(resp) {
+                if (resp && resp.status === 'success' && Array.isArray(resp.data)) {
+                    ganttData = resp.data;
+                    logGantt('[Gantt][recarregarDatasource] registros:', resp.data.length);
+                    if (window.ganttChartGlobal) {
+                        // Guarda a task que estava aberta no modal antes de atualizar
+                        var taskFoco = taskIdModalAtual;
+                        taskIdModalAtual = null;
+
+                        // Atualiza o datasource do Gantt (reconstrói a arvore/fases/barras)
+                        window.ganttChartGlobal.updateDataSource(resp.data);
+
+                        // Restaura a posicao/timeline focando na task editada
+                        setTimeout(function() {
+                            if (taskFoco) {
+                                focarTaskNoGantt(taskFoco);
+                            }
+                            avisarGantt('Gantt atualizado.');
+                        }, 300);
+                    } else {
+                        // Instancia nao acessivel: recarrega a pagina como fallback
+                        location.reload();
+                    }
+                } else {
+                    // Resposta inesperada: recarrega para garantir consistencia
+                    location.reload();
+                }
+            })
+            .catch(function() {
+                // Falha de comunicacao: recarrega (comportamento antigo)
                 location.reload();
+            });
+        }
+
+        // =========================================================================
+        // FOCAR NA TASK APOS ATUALIZACAO (sem scroll automatico do dataBound)
+        // Localiza a task no novo datasource e rola a timeline ate a data dela,
+        // alem de rolar a grid vertical ate a linha ficar visivel.
+        // =========================================================================
+        function focarTaskNoGantt(taskId) {
+            try {
+                var inst = window.ganttChartGlobal;
+                if (!inst) return;
+
+                // Busca a task no datasource atualizado para pegar a data de inicio
+                var dataAlvo = null;
+                for (var i = 0; i < ganttData.length; i++) {
+                    if (String(ganttData[i].TaskId) === String(taskId) && ganttData[i].StartDate) {
+                        dataAlvo = ganttData[i].StartDate;
+                        break;
+                    }
+                }
+
+                if (dataAlvo) {
+                    // Rola a timeline horizontal ate a data da task
+                    inst.scrollToDate(new Date(dataAlvo));
+                }
+
+                // Rola a grid vertical ate a linha da task (usa o record index)
+                var flat = inst.currentViewRecords || inst.flatRecords || inst.flatData || [];
+                for (var j = 0; j < flat.length; j++) {
+                    if (String(flat[j].TaskId) === String(taskId)) {
+                        try {
+                            inst.grid.scrollTo({ top: j * inst.rowHeight });
+                        } catch (e) { /* scroll vertical e opcional */ }
+                        break;
+                    }
+                }
+
+                // Destaca visualmente a linha por alguns segundos
+                setTimeout(function() {
+                    var rows = document.querySelectorAll('.e-row');
+                    for (var k = 0; k < rows.length; k++) {
+                        var cells = rows[k].querySelectorAll('.e-rowcell');
+                        if (cells.length && (cells[0].textContent || '').trim() === String(taskId)) {
+                            rows[k].style.transition = 'background-color 0.5s';
+                            rows[k].style.backgroundColor = '#fff3cd';
+                            setTimeout(function() { rows[k].style.backgroundColor = ''; }, 2000);
+                            break;
+                        }
+                    }
+                }, 500);
+                logGantt('[Gantt][focarTaskNoGantt] task:', taskId, '| data:', dataAlvo);
+            } catch (e) {
+                logGantt('[Gantt][focarTaskNoGantt] erro:', String(e));
             }
         }
 
@@ -549,7 +1080,7 @@ $json_datasource = json_encode($data) ?: '[]';
                     }
                 }
                 if (!url) return;
-                abrirModalTask(url);
+                abrirModalTask(url, taskId);
             }, true); // capture: executa ANTES do handler interno do Syncfusion
         }
 
@@ -598,6 +1129,43 @@ $json_datasource = json_encode($data) ?: '[]';
         }
 
         // =========================================================================
+        // TRADUZIR DIAS DA SEMANA NA TIMELINE (pt-BR)
+        // O locale do Syncfusion depende do CLDR (nao carregado), entao os dias do
+        // bottomTier (unit Day) vinham em ingles: S, M, T, W, T, F, S.
+        // Este observer troca pela inicial correta em portugues: D, S, T, Q, Q, S, S.
+        // As celulas de dia sao: div.e-header-cell-label[data-tier="bottomTier"]
+        // =========================================================================
+        function traduzirDiasTimeline() {
+            // Mapa: letra em ingles -> letra em portugues (pela posicao do dia)
+            // Sunday=S->D(omingo), Monday=M->S(egunda), Tuesday=T->T(erca),
+            // Wednesday=W->Q(uarta), Thursday=T->Q(uinta), Friday=F->S(exta), Saturday=S->S(abado)
+            var mapa = { 'S': 'D', 'M': 'S', 'T': 'T', 'W': 'Q', 'F': 'S' };
+
+            function aplicar() {
+                var celulas = document.querySelectorAll('div.e-header-cell-label[data-tier="bottomTier"]');
+                var trocou = false;
+                for (var i = 0; i < celulas.length; i++) {
+                    var el = celulas[i];
+                    var t = (el.textContent || '').trim();
+                    if (t.length === 1 && mapa[t]) {
+                        el.textContent = mapa[t];
+                        trocou = true;
+                    }
+                }
+                return trocou;
+            }
+
+            // roda apos renderizacao e tambem em mudancas de zoom/scroll (as celulas sao recriadas)
+            var timer2 = null;
+            var obs = new MutationObserver(function() {
+                if (timer2) { clearTimeout(timer2); }
+                timer2 = setTimeout(function() { aplicar(); }, 150);
+            });
+            obs.observe(document.body, { childList: true, subtree: true });
+            aplicar();
+        }
+
+        // =========================================================================
         // BLOQUEAR DRAG DE LINHAS NAO EDITAVEIS (PROJECT/PHASE)
         // As barras de PROJETO (P..) e FASE (F..) sao linhas de agrupamento com
         // datas derivadas das tasks — nao podem ser movidas. O Syncfusion permite
@@ -633,6 +1201,27 @@ $json_datasource = json_encode($data) ?: '[]';
                 return;
             }
 
+            // DEBUG: resumo do datasource recebido do PHP (contagem por tipo)
+            logGantt('[Gantt][renderizarGantt] ej.gantt OK');
+            if (GANTT_DEBUG && Array.isArray(ganttData)) {
+                var contagem = { PROJECT: 0, PHASE: 0, TASK: 0, NRC: 0, OUTROS: 0 };
+                var semData = 0;
+                for (var di = 0; di < ganttData.length; di++) {
+                    var t = ganttData[di].Type || 'OUTROS';
+                    contagem[t] = (contagem[t] !== undefined) ? contagem[t] + 1 : contagem.OUTROS + 1;
+                    if (t !== 'OUTROS') { /* nada */ }
+                    if (!ganttData[di].StartDate && !ganttData[di].EndDate) { semData++; }
+                }
+                logGantt('[Gantt][renderizarGantt] registros:', ganttData.length, '| por tipo:', contagem, '| sem datas:', semData);
+                if (ganttData.length) {
+                    logGantt('[Gantt][renderizarGantt] amostra[0]:', ganttData[0]);
+                }
+            }
+
+            // Instancia exposta globalmente: o fechamento do modal do form usa
+            // updateDataSource() para atualizar sem recarregar a pagina.
+            window.ganttChartGlobal = null;
+
             var ganttChart = new ej.gantt.Gantt({
                 dataSource: ganttData,
                 locale: 'pt-BR',
@@ -652,6 +1241,7 @@ $json_datasource = json_encode($data) ?: '[]';
                     name: 'TaskName',
                     startDate: 'StartDate',
                     endDate: 'EndDate',
+                    duration: 'Duration',
                     progress: 'Progress',
                     parentID: 'ParentId',
                     dependency: 'Predecessor'
@@ -662,6 +1252,19 @@ $json_datasource = json_encode($data) ?: '[]';
                     topTier: { unit: 'Week', format: 'dd/MM/yyyy' },
                     bottomTier: { unit: 'Day' }
                 },
+
+                // MRO opera 24/7 (inclusive fins de semana). Com includeWeekend: false
+                // (default) o Syncfusion conta apenas dias uteis e as barras terminam
+                // dias depois do previsto (ex: task com fim 11/02 aparecia ate 18/02).
+                // Com true, as datas exibidas batem com as datas reais do banco.
+                includeWeekend: true,
+
+                // Permite arrastar a barra da task para OUTRA FASE (muda phase_code),
+                // validado no backend (fase deve existir em mro_project_phases; NRC
+                // bloqueada - segue a fase da rotina-mae). Sem esta flag o arrasto
+                // vertical entre fases nao funciona (apenas datas no eixo horizontal).
+                allowTaskbarDragAndDrop: true,
+                allowRowDragAndDrop: false,
 
                 // Sem Add/Delete: CRUD proprio e form_public_mro_tasks
                 toolbar: ['Edit', 'Update', 'Cancel', 'ExpandAll', 'CollapseAll', 'ZoomIn', 'ZoomOut'],
@@ -684,6 +1287,14 @@ $json_datasource = json_encode($data) ?: '[]';
                     { field: 'EndDate', headerText: 'Fim', type: 'DatePicker', format: 'dd/MM/yyyy' }
                 ],
 
+                // Tooltip customizado em pt-BR (datas dd/mm/aaaa).
+                // O tooltip nativo usa o formato da culture (americano 5/31/2023);
+                // com template proprio garantimos o padrao brasileiro.
+                tooltipSettings: {
+                    showTooltip: true,
+                    taskbar: tooltipTemplateBR
+                },
+
                 columns: [
                     { field: 'TaskId', isPrimaryKey: true, visible: false },
                     { field: 'TaskName', headerText: 'Descricao do Work Scope', width: '300'},
@@ -696,16 +1307,37 @@ $json_datasource = json_encode($data) ?: '[]';
                 ],
 
                 // Colorizacao da hierarquia dinamica
+                // ATENCAO (MRO-131): nesta versao do Syncfusion, o record interno
+                // recebido em args.data tem Type/FaseSemCadastro apenas DENTRO de
+                // taskData (nao no topo). Sem o fallback, tudo cai no else (azul).
                 queryTaskbarInfo: function(args) {
-                    if (args.data.Type === 'PROJECT') {
+                    var dados = args.data || {};
+                    var td = (dados.taskData && typeof dados.taskData === 'object') ? dados.taskData : dados;
+                    var tipo = td.Type || dados.Type;
+                    var fasePendente = td.FaseSemCadastro === true || dados.FaseSemCadastro === true;
+
+                    // DEBUG: mostra o que o Syncfusion passa e o que foi interpretado
+                    logGantt('[Gantt][queryTaskbarInfo] TaskId:', (td.TaskId !== undefined ? td.TaskId : dados.TaskId), '| Type:', tipo, '| fasePendente:', fasePendente, '| Type no topo?', dados.Type, '| Type em taskData?', td.Type);
+
+                    if (tipo === 'PROJECT') {
                         args.taskbarBgColor = '#212529';
                         args.progressBarBgColor = '#000000';
                     }
-                    else if (args.data.Type === 'PHASE') {
+                    else if (tipo === 'PHASE' && fasePendente) {
+                        // MRO-131 item 09: fase sem cadastro (aguardando Digex) - roxo
+                        // (distinto do laranja da NRC) para o usuario identificar que
+                        // a fase ainda nao foi cadastrada e esta fora de ordem.
+                        args.taskbarBgColor = '#8e44ad';
+                        args.progressBarBgColor = '#6c3483';
+                        if (td.TaskName || dados.TaskName) {
+                            args.taskbarTooltip = 'Fase sem cadastro em mro_project_phases. Cadastre a fase (form_public_mro_project_phases) para ordenar corretamente no Gantt.';
+                        }
+                    }
+                    else if (tipo === 'PHASE') {
                         args.taskbarBgColor = '#6c757d';
                         args.progressBarBgColor = '#495057';
                     }
-                    else if (args.data.Type === 'NRC') {
+                    else if (tipo === 'NRC') {
                         args.taskbarBgColor = '#fd7e14';
                         args.progressBarBgColor = '#d35400';
                     }
@@ -718,14 +1350,16 @@ $json_datasource = json_encode($data) ?: '[]';
                 // Bloqueia edicao/add/delete de linhas PROJECT e PHASE (nao persistiveis)
                 // Duplo clique que abriria o dialogo nativo (rowEditing) -> abre o form em modal
                 actionBegin: function(args) {
+                    // DEBUG: toda acao de edicao passa por aqui
+                    logGantt('[Gantt][actionBegin] requestType:', args.requestType);
+
                     // Duplo clique na taskbar/linha (abriria o dialogo nativo do Gantt)
                     // -> cancela o dialogo e abre o form_public_mro_tasks em modal
                     if (args.requestType === 'rowEditing') {
-                        var dadosRow = args.data || args.rowData;
-                        if (Array.isArray(dadosRow)) { dadosRow = dadosRow[0]; }
-                        if (dadosRow && dadosRow.IsEditable === true) {
+                        var dadosRow = lerDadosTask(args.data || args.rowData);
+                        if (dadosRow.IsEditable === true) {
                             args.cancel = true; // cancela o dialogo nativo
-                            if (dadosRow.FormTaskUrl) { abrirModalTask(dadosRow.FormTaskUrl); }
+                            if (dadosRow.FormTaskUrl) { abrirModalTask(dadosRow.FormTaskUrl, dadosRow.TaskId); }
                             return;
                         }
                     }
@@ -733,9 +1367,8 @@ $json_datasource = json_encode($data) ?: '[]';
                     // Bloqueia edicao/add/delete de linhas PROJECT e PHASE (nao persistiveis)
                     if (args.requestType === 'save' || args.requestType === 'delete' || args.requestType === 'add'
                         || args.requestType === 'cellEditing' || args.requestType === 'rowEditing') {
-                        var dados = args.data || args.rowData || args.rowData;
-                        if (Array.isArray(dados)) { dados = dados[0]; }
-                        if (dados && dados.IsEditable === false) {
+                        var dados = lerDadosTask(args.data || args.rowData);
+                        if (dados.IsEditable === false) {
                             args.cancel = true;
                             alert('Esta linha (Projeto/Fase) nao e editavel pelo Gantt.');
                         }
@@ -745,9 +1378,8 @@ $json_datasource = json_encode($data) ?: '[]';
                 // Salvamento via AJAX (mesmo padrao das blanks: POST para a propria app)
                 actionComplete: function(args) {
                     if (args.requestType === 'save') {
-                        var dados = args.data;
-                        if (Array.isArray(dados)) { dados = dados[0]; }
-                        if (!dados || dados.IsEditable === false) { return; }
+                        var dados = lerDadosTask(args.data);
+                        if (!dados.TaskId || dados.IsEditable === false) { return; }
 
                         var payload = {
                             action_gantt: 'SAVE_TASK',
@@ -759,6 +1391,9 @@ $json_datasource = json_encode($data) ?: '[]';
                             // para FASE (F{projeto}_{fase}); hierarquia entre tasks nao e alterada
                             parent_task_id: (dados.ParentId === null || dados.ParentId === undefined) ? '' : dados.ParentId
                         };
+
+                        // DEBUG: mostra o payload que sera enviado ao backend
+                        logGantt('[Gantt][actionComplete:save] payload:', payload);
 
                         // fetch nativo (a blank nao carrega jQuery)
                         // envia como form-urlencoded para preencher o $_POST no PHP
@@ -789,9 +1424,10 @@ $json_datasource = json_encode($data) ?: '[]';
                 // Duplo clique na task -> abre o form completo em modal (padrao do projeto)
                 // Fallback caso o actionBegin rowEditing nao dispare em alguma versao
                 recordDoubleClick: function(args) {
-                    if (args.rowData && args.rowData.IsEditable === true && args.rowData.FormTaskUrl
+                    var dadosRow = lerDadosTask(args.rowData);
+                    if (dadosRow.IsEditable === true && dadosRow.FormTaskUrl
                         && !document.getElementById('ganttModalTask')) {
-                        abrirModalTask(args.rowData.FormTaskUrl);
+                        abrirModalTask(dadosRow.FormTaskUrl, dadosRow.TaskId);
                     }
                 },
 
@@ -805,6 +1441,13 @@ $json_datasource = json_encode($data) ?: '[]';
                 // =========================================================================
                 dataBound: function() {
                     try {
+                        // Scroll automatico SOMENTE no primeiro carregamento. Quando o
+                        // datasource e atualizado apos fechar o modal (updateDataSource),
+                        // o dataBound tambem dispara - e nao deve roubar o scroll do
+                        // usuario (a funcao focarTaskNoGantt cuida do foco pos-edicao).
+                        if (ganttScrollInicialFeito) { return; }
+                        ganttScrollInicialFeito = true;
+
                         var hoje = new Date();
                         var minData = null, maxData = null, projRecente = null;
 
@@ -831,6 +1474,7 @@ $json_datasource = json_encode($data) ?: '[]';
                         }
                         if (alvo) {
                             // Nesta versao do Syncfusion o metodo de scroll por data e scrollToDate()
+                            logGantt('[Gantt][dataBound] scroll inicial para:', alvo, '| minData:', minData, '| maxData:', maxData);
                             ganttChart.scrollToDate(alvo);
                         }
                     } catch (e) {
@@ -840,6 +1484,7 @@ $json_datasource = json_encode($data) ?: '[]';
             });
 
             ganttChart.appendTo('#GanttContainer');
+            window.ganttChartGlobal = ganttChart;
         }
 
         if (document.readyState === 'loading') {
@@ -848,12 +1493,14 @@ $json_datasource = json_encode($data) ?: '[]';
                 configurarOcultarProgress();
                 configurarDuploCliqueModal();
                 bloquearDragLinhasNaoEditaveis();
+                traduzirDiasTimeline();
             });
         } else {
             renderizarGantt();
             configurarOcultarProgress();
             configurarDuploCliqueModal();
             bloquearDragLinhasNaoEditaveis();
+            traduzirDiasTimeline();
         }
     </script>
 </body>

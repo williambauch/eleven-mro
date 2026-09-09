@@ -19,6 +19,7 @@
     "glo_filtro_status",
     "glo_jic_ids",
     "glo_jic_where",
+    "glo_layout_colunas",
     "usr_groups",
     "usr_login",
     "var_project_id"

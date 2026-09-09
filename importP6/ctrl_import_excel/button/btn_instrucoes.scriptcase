@@ -1,0 +1,244 @@
+<?php
+
+// ============================================================
+// BOTÃO: btn_instrucoes
+// ============================================================
+// Tipo    : PHP (execução única)
+// Label   : Instruções de Importação
+// Ícone   : fas fa-circle-info
+// Display : fa
+// Formato : icon_text
+// Ação    : Exibe o card orientativo com a estrutura do arquivo
+//           Excel exportado do Primavera P6 (abas e colunas que
+//           o sistema lê), regras de conversão e comportamento
+//           da reimportação.
+// ============================================================
+
+echo "
+<link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'>
+<div style='width: 100%; max-width: 940px; margin: 15px auto; font-family: Arial, sans-serif;'>
+    <div style='background: #fff; border: 1px solid #dee2e6; border-left: 6px solid #004080; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding: 20px 24px;'>
+        <h3 style='margin: 0 0 12px 0; color: #004080; font-size: 16px; border-bottom: 2px solid #004080; padding-bottom: 10px;'>
+            <i class='fa-solid fa-circle-info'></i> Como preparar o Excel do Primavera P6
+        </h3>
+
+        <p style='margin: 0 0 12px 0; font-size: 13px; color: #495057; line-height: 1.5;'>
+            O arquivo deve ser exportado do Primavera P6 no formato <strong>.xls</strong>.
+            O sistema lê <strong>4 abas</strong> do arquivo (as demais abas são ignoradas).
+            Cada aba possui duas linhas de cabeçalho e os dados começam na 3ª linha.
+        </p>
+
+        <table style='width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;'>
+            <thead>
+                <tr style='background: #004080; color: #fff; text-align: left;'>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Aba do Excel</th>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Conteúdo</th>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Onde vai no sistema</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style='padding: 7px; border: 1px solid #dee2e6; font-weight: bold;'>TASK</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Tarefas / JICs do pacote</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Cadastro Tarefa (mro_tasks)</td>
+                </tr>
+                <tr style='background: #f8f9fa;'>
+                    <td style='padding: 7px; border: 1px solid #dee2e6; font-weight: bold;'>RSRC</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Recursos (mão de obra, ferramentas, materiais)</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Cadastro de Recursos (mro_resources)</td>
+                </tr>
+                <tr>
+                    <td style='padding: 7px; border: 1px solid #dee2e6; font-weight: bold;'>TASKRSRC</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Alocação Tarefa x Recurso</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Recursos da Tarefa (mro_task_resources)</td>
+                </tr>
+                <tr style='background: #f8f9fa;'>
+                    <td style='padding: 7px; border: 1px solid #dee2e6; font-weight: bold;'>TASKPRED</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Predecessoras / Sucessoras</td>
+                    <td style='padding: 7px; border: 1px solid #dee2e6;'>Dependências da Tarefa (mro_task_dependencies)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p style='margin: 0 0 8px 0; font-size: 13px; color: #495057; line-height: 1.5;'>
+            Abaixo as colunas lidas pelo sistema em cada aba. As demais colunas do arquivo
+            são ignoradas no processamento.
+        </p>
+
+        <h4 style='margin: 14px 0 6px 0; color: #004080; font-size: 13px;'><i class='fa-solid fa-table'></i> Aba TASK - colunas importadas</h4>
+        <table style='width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;'>
+            <thead>
+                <tr style='background: #004080; color: #fff; text-align: left;'>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Coluna no Excel</th>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Campo do Sistema</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Activity ID</td><td style='padding: 7px; border: 1px solid #dee2e6;'>task_code</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Activity Status</td><td style='padding: 7px; border: 1px solid #dee2e6;'>status_code</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>WBS Code</td><td style='padding: 7px; border: 1px solid #dee2e6;'>wbs_id (vínculo pelo WBS global)</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Activity Name</td><td style='padding: 7px; border: 1px solid #dee2e6;'>task_name</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Origin Document</td><td style='padding: 7px; border: 1px solid #dee2e6;'>origin_document</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Doc Ref</td><td style='padding: 7px; border: 1px solid #dee2e6;'>document_reference</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>MPD Referência</td><td style='padding: 7px; border: 1px solid #dee2e6;'>mpd_reference</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>ATA</td><td style='padding: 7px; border: 1px solid #dee2e6;'>ata_chapter</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Budgeted Labor Units(h)</td><td style='padding: 7px; border: 1px solid #dee2e6;'>budgeted_labor_hours</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Actual Labor Units(h)</td><td style='padding: 7px; border: 1px solid #dee2e6;'>p6_actual_hours</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Start</td><td style='padding: 7px; border: 1px solid #dee2e6;'>baseline_start</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Finish</td><td style='padding: 7px; border: 1px solid #dee2e6;'>baseline_end</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Resource ID</td><td style='padding: 7px; border: 1px solid #dee2e6;'>skill_code (skill primária)</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Resources</td><td style='padding: 7px; border: 1px solid #dee2e6;'>resource_list</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Fase</td><td style='padding: 7px; border: 1px solid #dee2e6;'>phase_code</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Fase Baseline</td><td style='padding: 7px; border: 1px solid #dee2e6;'>baseline_phase_code</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Freq</td><td style='padding: 7px; border: 1px solid #dee2e6;'>frequency</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Access Panels</td><td style='padding: 7px; border: 1px solid #dee2e6;'>access_panels</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Zona/Area</td><td style='padding: 7px; border: 1px solid #dee2e6;'>zone_area</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Task Type</td><td style='padding: 7px; border: 1px solid #dee2e6;'>task_type (valida na lista oficial)</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Planned RII</td><td style='padding: 7px; border: 1px solid #dee2e6;'>is_rii</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>CALIBRATED TOOLS REQUIRED</td><td style='padding: 7px; border: 1px solid #dee2e6;'>is_calibrated_tool</td></tr>
+            </tbody>
+        </table>
+
+        <h4 style='margin: 14px 0 6px 0; color: #004080; font-size: 13px;'><i class='fa-solid fa-table'></i> Aba RSRC - colunas importadas</h4>
+        <table style='width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;'>
+            <thead>
+                <tr style='background: #004080; color: #fff; text-align: left;'>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Coluna no Excel</th>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Campo do Sistema</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Resource ID</td><td style='padding: 7px; border: 1px solid #dee2e6;'>resource_code</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Resource Name</td><td style='padding: 7px; border: 1px solid #dee2e6;'>resource_name</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Resource Type</td><td style='padding: 7px; border: 1px solid #dee2e6;'>resource_type</td></tr>
+            </tbody>
+        </table>
+
+        <h4 style='margin: 14px 0 6px 0; color: #004080; font-size: 13px;'><i class='fa-solid fa-table'></i> Aba TASKRSRC - colunas importadas</h4>
+        <table style='width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;'>
+            <thead>
+                <tr style='background: #004080; color: #fff; text-align: left;'>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Coluna no Excel</th>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Campo do Sistema</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Activity ID</td><td style='padding: 7px; border: 1px solid #dee2e6;'>task_id (vínculo pela tarefa)</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Resource ID</td><td style='padding: 7px; border: 1px solid #dee2e6;'>resource_code</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Budgeted Units(h)</td><td style='padding: 7px; border: 1px solid #dee2e6;'>budgeted_hours</td></tr>
+            </tbody>
+        </table>
+
+        <h4 style='margin: 14px 0 6px 0; color: #004080; font-size: 13px;'><i class='fa-solid fa-table'></i> Aba TASKPRED - colunas importadas</h4>
+        <table style='width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;'>
+            <thead>
+                <tr style='background: #004080; color: #fff; text-align: left;'>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Coluna no Excel</th>
+                    <th style='padding: 8px; border: 1px solid #dee2e6;'>Campo do Sistema</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Predecessor</td><td style='padding: 7px; border: 1px solid #dee2e6;'>predecessor_task_id (vínculo pela tarefa)</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Successor</td><td style='padding: 7px; border: 1px solid #dee2e6;'>successor_task_id (vínculo pela tarefa)</td></tr>
+                <tr><td style='padding: 7px; border: 1px solid #dee2e6;'>Relationship Type</td><td style='padding: 7px; border: 1px solid #dee2e6;'>dep_type</td></tr>
+                <tr style='background: #f8f9fa;'><td style='padding: 7px; border: 1px solid #dee2e6;'>Lag(h)</td><td style='padding: 7px; border: 1px solid #dee2e6;'>lag_hours</td></tr>
+            </tbody>
+        </table>
+
+        <div style='background: #f0f4ff; border: 1px solid #004080; border-radius: 4px; padding: 12px; font-size: 12px; color: #1a2e4a; line-height: 1.6; margin-bottom: 14px;'>
+            <strong><i class='fa-solid fa-link'></i> Regras de correspondência dos campos novos</strong>
+            <ul style='margin: 8px 0 0 0; padding-left: 18px;'>
+                <li>
+                    <strong>WBS Code:</strong> o código do P6 (ex.: <em>SHL01/26.WS.DGX</em>) é vinculado ao
+                    <strong>WBS global</strong> pelo sufixo (ex.: <em>WS.DGX</em>). Se não houver correspondência no
+                    cadastro, a tarefa vai para o WBS coringa <strong>PENDENTE DE REVISAO</strong>.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Resource ID (skill primária):</strong> validado na lista de especialidades. Se o código
+                    não existir, o campo fica <strong>vazio</strong>.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Task Type:</strong> validado na <strong>lista oficial de tipos</strong> (OPC, FNC, VCK, GVI,
+                    DET, SDI, CPCP, LUB, SVC, RST, DIS, STO, AD, MOD, EXEC, PDGX). Se o código do P6 não estiver na
+                    lista, o campo fica <strong>vazio</strong>.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>CALIBRATED TOOLS REQUIRED:</strong> <strong>Y</strong> (ou S) marca a tarefa como
+                    <strong>ferramenta calibrada</strong> (is_calibrated_tool); N ou vazio deixa desmarcado.
+                </li>
+            </ul>
+        </div>
+
+        <div style='background: #e7f1ff; border: 1px solid #0d6efd; border-radius: 4px; padding: 12px; font-size: 12px; color: #084298; line-height: 1.6; margin-bottom: 14px;'>
+            <strong><i class='fa-solid fa-arrows-spin'></i> Regras de conversão aplicadas na importação</strong>
+            <ul style='margin: 8px 0 0 0; padding-left: 18px;'>
+                <li>
+                    <strong>Status (Activity Status):</strong> apenas <strong>COMPLETED</strong> é mantido como
+                    concluído; qualquer outro status vira <strong>PLANNED</strong>.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Datas (Start/Finish):</strong> convertidas do formato <strong>dd/mm/aaaa hh:mi:ss</strong>
+                    para o banco. Datas vazias são gravadas como nulas.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Horas (Budgeted/Actual Labor Units):</strong> valores decimais com <strong>vírgula</strong>
+                    são convertidos para ponto (ex.: 0,5 vira 0.5). Vazio vira 0.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Planned RII:</strong> marcado quando a coluna vier como <strong>Y</strong> ou <strong>S</strong>.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Zona/Area:</strong> aceita <strong>múltiplas zonas</strong> em uma mesma linha,
+                    separadas por espaço (ex.: zonas distintas na mesma tarefa).
+                </li>
+            </ul>
+        </div>
+
+        <div style='background: #e9f7ef; border: 1px solid #198754; border-radius: 4px; padding: 12px; font-size: 12px; color: #14532d; line-height: 1.6; margin-bottom: 14px;'>
+            <strong><i class='fa-solid fa-wand-magic-sparkles'></i> O que o sistema faz automaticamente</strong>
+            <ul style='margin: 8px 0 0 0; padding-left: 18px;'>
+                <li>
+                    <strong>Auto-cadastro de especialidades (skills):</strong> recursos de mão de obra (Labor)
+                    sem skill correspondente são cadastrados como skill automaticamente.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Auto-cadastro de ferramentas:</strong> recursos do tipo ferramenta (Nonlabor)
+                    sem cadastro são criados na lista de ferramentas.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Auto-cadastro de zonas:</strong> zonas encontradas nas tarefas e ainda não
+                    cadastradas são criadas automaticamente.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Geração de ferramentas da tarefa:</strong> a partir da aba TASKRSRC, o sistema cria as
+                    ferramentas (mro_task_tools) para cada tarefa.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Assignments (mão de obra):</strong> <strong>não</strong> são criados na importação.
+                    Os assignments passam a ser gerados somente quando a tarefa for liberada pela
+                    <strong>regra mestra de liberação</strong> do grupo de Programação.
+                </li>
+            </ul>
+        </div>
+
+        <div style='background: #fff8e6; border: 1px solid #ffc107; border-radius: 4px; padding: 12px; font-size: 12px; color: #664d03; line-height: 1.6;'>
+            <strong><i class='fa-solid fa-arrows-rotate'></i> Reimportação da mesma planilha</strong>
+            <ul style='margin: 8px 0 0 0; padding-left: 18px;'>
+                <li>
+                    <strong>Pode reimportar:</strong> ao enviar a mesma planilha novamente, o sistema
+                    <strong>atualiza</strong> as tarefas e vínculos que já existem — não cria duplicidade.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Identificação:</strong> a tarefa é localizada pelo <strong>Activity ID + Projeto</strong>.
+                    Se existir, os dados são atualizados; se não existir, a tarefa é criada.
+                </li>
+                <li style='margin-top: 6px;'>
+                    <strong>Dica:</strong> após ajustar o cronograma no Primavera e exportar novamente,
+                    reimporte o arquivo para sincronizar as tarefas do projeto.
+                </li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+";

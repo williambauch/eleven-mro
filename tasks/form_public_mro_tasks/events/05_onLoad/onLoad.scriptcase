@@ -233,14 +233,6 @@ if (empty({is_nrc}) && {status_code} == 'PENDING_PROG') {
     }
 }
 
-// ====================================================================
-// MRO-119: baseline_phase_code editavel apenas em DRAFT
-// ====================================================================
-if (!empty({task_id}) && {status_code} != 'DRAFT') {
-    sc_field_readonly({baseline_phase_code}, 'on');
-} else {
-    sc_field_readonly({baseline_phase_code}, 'off');
-}
 
 // Se estiver vazio abre para edição para resolver problema de tasks importadas
 if(empty({instruction_text})){

@@ -1,3 +1,18 @@
 <?php
 
-//sc_field_init_off('task_id', 'task_code');
+// ============================================================================
+// MRO-131 item 11 (FASE 2) - Layout de colunas por usuario (lista de tarefas)
+// ----------------------------------------------------------------------------
+// ESCOPO do sc_field_init_off (doc oficial): Consulta + onApplicationInit.
+//
+// Aqui o metodo mCarregarLayoutColunas roda em modo 'init': aplica o
+// sc_field_init_off (aspas) nos campos EXTRAS REAIS que nao fazem parte do
+// layout (na app espelho expostos como coluna; na grid real inofensivo).
+//
+// O sc_field_display (escopo onScriptInit) e aplicado no 03_onScriptInit,
+// em modo 'display', controlando os 13 campos do layout conforme o
+// sec_users.task_list_layout do usuario (ou lista padrao).
+// ============================================================================
+mCarregarLayoutColunas('init');
+
+

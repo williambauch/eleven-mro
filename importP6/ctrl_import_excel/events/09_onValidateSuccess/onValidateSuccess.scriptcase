@@ -17,6 +17,9 @@ sc_include_library("sys", "lib_excel", "SimpleXLS.php", true, true);
 $caminho_arquivo = $this->Ini->path_doc . '/' . {arquivo_xlsx};
 $v_projeto_atual = [glo_project_id]; 
 
+//desativa botao OK, para envitar duplo clique
+sc_btn_disabled('ok', 'on');
+
 // Trava de Segurança Crítica
 if (empty($v_projeto_atual)) {
     sc_error_message("Operação abortada: O projeto atual não está definido na sessão.");
@@ -128,6 +131,11 @@ if ($excel) {
                 } elseif ($col['rule'] == 'BOOLEAN_RII') {
                     $valor_tratado = ($valor_bruto == 'Y' || $valor_bruto == 'S') ? 'true' : 'false';
                     
+                } elseif ($col['rule'] == 'BOOLEAN_YN') {
+                    // MRO-131: flag Y/N (ex.: CALIBRATED TOOLS REQUIRED).
+                    // Y ou S -> true; qualquer outro/vazio -> false.
+                    $valor_tratado = (strtoupper($valor_bruto) == 'Y' || strtoupper($valor_bruto) == 'S') ? 'true' : 'false';
+                    
                 } elseif ($col['rule'] == 'LOOKUP_TASK_ID') {
                     $codigo_texto = str_replace("'", "''", $valor_bruto);
                     $sql_lkp = "SELECT task_id FROM mro_tasks WHERE task_code = '$codigo_texto' AND project_id = $v_projeto_atual";
@@ -138,6 +146,71 @@ if ($excel) {
                         $log_erros[] = "Aba '$v_nome_aba' (Linha $linha_real_excel): Tarefa '$codigo_texto' inexistente. Vínculo ignorado.";
                         $linha_valida = false;
                         break; 
+                    }
+                    
+                } elseif ($col['rule'] == 'LOOKUP_WBS') {
+                    // MRO-131: WBS Code do P6 (ex.: SHL01/26.WS.DGX). Vincula pelo
+                    // sufixo que casa com o wbs_code global (ex.: WS.DGX). Se nao
+                    // achar correspondencia, usa o WBS coringa 'PR' (PENDENTE DE
+                    // REVISAO) - a task nunca fica sem WBS.
+                    if (!empty($valor_bruto)) {
+                        $wbs_texto = str_replace("'", "''", trim($valor_bruto));
+                        sc_lookup(rs_wbs, "SELECT wbs_id FROM mro_wbs
+                                           WHERE '$wbs_texto' LIKE '%' || '.' || wbs_code
+                                           ORDER BY LENGTH(wbs_code) DESC LIMIT 1");
+                        if (!empty({rs_wbs[0][0]})) {
+                            $valor_tratado = {rs_wbs[0][0]};
+                        } else {
+                            sc_lookup(rs_wbs_pr, "SELECT wbs_id FROM mro_wbs WHERE wbs_code = 'PR'");
+                            if (!empty({rs_wbs_pr[0][0]})) {
+                                $valor_tratado = {rs_wbs_pr[0][0]};
+                                $log_erros[] = "Aba '$v_nome_aba' (Linha $linha_real_excel): WBS '$valor_bruto' sem correspondencia. Vinculado ao WBS coringa PENDENTE DE REVISAO.";
+                            } else {
+                                $valor_tratado = "NULL";
+                                $log_erros[] = "Aba '$v_nome_aba' (Linha $linha_real_excel): WBS '$valor_bruto' sem correspondencia e WBS coringa 'PR' nao encontrado.";
+                            }
+                        }
+                    } else {
+                        // WBS vazio no Excel: tambem vai para o coringa (pending review)
+                        sc_lookup(rs_wbs_pr2, "SELECT wbs_id FROM mro_wbs WHERE wbs_code = 'PR'");
+                        if (!empty({rs_wbs_pr2[0][0]})) {
+                            $valor_tratado = {rs_wbs_pr2[0][0]};
+                        } else {
+                            $valor_tratado = "NULL";
+                        }
+                    }
+                    
+                } elseif ($col['rule'] == 'LOOKUP_TASK_TYPE') {
+                    // MRO-131: Task Type do P6 (coluna Task Type). Valida se o
+                    // codigo existe em mro_task_types (lista oficial); se nao,
+                    // deixa vazio (NULL).
+                    if (!empty($valor_bruto)) {
+                        $tt_texto = str_replace("'", "''", strtoupper($valor_bruto));
+                        sc_lookup(rs_tt, "SELECT type_code FROM mro_task_types WHERE type_code = '$tt_texto'");
+                        if (!empty({rs_tt[0][0]})) {
+                            $valor_tratado = "'" . $tt_texto . "'";
+                        } else {
+                            $valor_tratado = "NULL";
+                            $log_erros[] = "Aba '$v_nome_aba' (Linha $linha_real_excel): Task Type '$valor_bruto' sem correspondencia na lista oficial. Campo ignorado.";
+                        }
+                    } else {
+                        $valor_tratado = "NULL"; 
+                    }
+                    
+                } elseif ($col['rule'] == 'LOOKUP_SKILL') {
+                    // MRO-131: Skill Code Primary da task (coluna Resource ID do P6).
+                    // Valida se o codigo existe em mro_skills; se nao, deixa vazio.
+                    if (!empty($valor_bruto)) {
+                        $skill_texto = str_replace("'", "''", strtoupper($valor_bruto));
+                        sc_lookup(rs_skill, "SELECT skill_code FROM mro_skills WHERE skill_code = '$skill_texto'");
+                        if (!empty({rs_skill[0][0]})) {
+                            $valor_tratado = "'" . $skill_texto . "'";
+                        } else {
+                            $valor_tratado = "NULL";
+                            $log_erros[] = "Aba '$v_nome_aba' (Linha $linha_real_excel): Skill '$valor_bruto' inexistente. Campo ignorado.";
+                        }
+                    } else {
+                        $valor_tratado = "NULL"; 
                     }
                     
                 } elseif ($col['rule'] == 'MULTIPLE_ZONES') {
@@ -181,12 +254,14 @@ if ($excel) {
                 } elseif ($v_target_table == 'mro_task_resources') {
                     $chaves_tabela = ['task_id', 'resource_code']; 
                 } elseif ($v_target_table == 'mro_task_dependencies') {
-                    $chaves_tabela = ['task_id', 'pred_task_id']; 
+                    // MRO-131 (Bug 2): chave real da tabela. Nao possui project_id.
+                    $chaves_tabela = ['predecessor_task_id', 'successor_task_id']; 
                 } else {
                     $chaves_tabela = [$campos_sql[0]]; 
                 }
 
-                $exige_projeto = ($v_target_table !== 'mro_resources');
+                // Tabelas sem coluna project_id nao recebem o filtro/INSERT do projeto
+                $exige_projeto = ($v_target_table !== 'mro_resources' && $v_target_table !== 'mro_task_dependencies');
                 
                 $where_condicoes = [];
                 foreach ($chaves_tabela as $chave) {
@@ -211,6 +286,9 @@ if ($excel) {
                         $where_condicoes[] = "project_id = $v_projeto_atual";
                     }
                     $where_upsert = implode(" AND ", $where_condicoes);
+                    if (empty($where_upsert)) {
+                        $pular_linha = true;
+                    }
                     
                     sc_lookup(rs_existe, "SELECT 1 FROM $v_target_table WHERE $where_upsert");
                     if (!empty({rs_existe})) {
@@ -241,8 +319,11 @@ if ($excel) {
                         $str_campos = implode(", ", $campos_sql);
                         $str_valores = implode(", ", $valores_sql);
                         
-                        sc_exec_sql("INSERT INTO $v_target_table ($str_campos) VALUES ($str_valores)");
-                        $resumo_abas[$v_nome_aba]++;
+                        // Guarda contra campos vazios (nenhuma coluna mapeada)
+                        if (!empty($campos_sql)) {
+                            sc_exec_sql("INSERT INTO $v_target_table ($str_campos) VALUES ($str_valores)");
+                            $resumo_abas[$v_nome_aba]++;
+                        }
                     }
                 }
             }
@@ -331,9 +412,20 @@ if ($excel) {
     // FASE 4: ROTEAMENTO FINAL (ALOCAÇÕES)
     // ====================================================================
     
-    // Roteamento de Mão de Obra
-    $sql_labor = "INSERT INTO mro_task_assignments (task_id, skill_id, status_code, planned_qty_hours)
-                  SELECT tr.task_id, s.skill_id, 'NOT_STARTED', tr.budgeted_hours
+    // --------------------------------------------------------------------
+    // Roteamento de Mão de Obra (mro_task_assignments) - DESATIVADO
+    // --------------------------------------------------------------------
+    // Regra de negocio MRO-131: os assignments de mao de obra NAO sao
+    // criados automaticamente na importacao. Eles passam a ser criados
+    // somente quando a tarefa for liberada pela regra mestra de liberacao
+    // executada pelo grupo de PROGRAMACAO.
+    //
+    // Caso a regra mude no futuro e a geracao automatica volte a ser
+    // necessaria, basta reativar o bloco abaixo.
+    // --------------------------------------------------------------------
+    /*
+    $sql_labor = "INSERT INTO mro_task_assignments (task_id, skill_id, status_code, planned_qty_hours, project_id)
+                  SELECT tr.task_id, s.skill_id, 'NOT_STARTED', tr.budgeted_hours, tr.project_id
                   FROM mro_task_resources tr
                   JOIN mro_resources r ON tr.resource_code = r.resource_code
                   JOIN mro_skills s ON r.resource_code = s.skill_code
@@ -344,6 +436,7 @@ if ($excel) {
                       WHERE a.task_id = tr.task_id AND a.skill_id = s.skill_id
                   )";
     sc_exec_sql($sql_labor);
+    */
 
     // Roteamento de Ferramentas
     $sql_tools_route = "INSERT INTO mro_task_tools (task_id, tool_id, quantity_required)
@@ -358,6 +451,8 @@ if ($excel) {
                             WHERE mt.task_id = tr.task_id AND mt.tool_id = t.tool_id
                         )";
     sc_exec_sql($sql_tools_route);
+
+    
     
     // ====================================================================
     // FASE 5: MONTAGEM DO PAINEL DE FEEDBACK (AUTO-CLOSE MODAL)

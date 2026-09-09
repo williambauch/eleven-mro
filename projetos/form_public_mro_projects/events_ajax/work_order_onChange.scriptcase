@@ -1,0 +1,13 @@
+<?php
+
+// ====================================================================
+// MRO-131 - Item 02: Validacao da Work Order no change do campo
+// (evento Ajax). Regra centralizada em methods/mValidarWorkOrder.php.
+// ====================================================================
+
+$var_validacao_wo = mValidarWorkOrder();
+
+if (!$var_validacao_wo['ok']) {
+    sc_ajax_message($var_validacao_wo['msg']);
+    return;
+}

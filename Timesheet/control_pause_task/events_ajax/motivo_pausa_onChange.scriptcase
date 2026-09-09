@@ -1,11 +1,15 @@
 <?php
 
-// Se o motivo for Almoço (ID 1), esconde a obrigatoriedade. Caso contrário, exige a nota.
-if ({motivo_pausa} == 1) {
+// ====================================================================
+// MRO-130: Exibicao da passagem de servico conforme o motivo.
+// - Motivos 1 (Pausa Curta) e 6 (Conclusao): esconde o campo.
+// - Motivos 2 (Repasse) e 3/4/5 (Impedimentos): mostra o campo.
+// A OBRIGATORIEDADE nao e tratada aqui — fica toda no onValidate
+// (motivo 2: obrigatoria apenas se for o ultimo mecanico ativo;
+// motivos 3/4/5: obrigatoria sempre).
+// ====================================================================
+if (in_array({motivo_pausa}, array(1, 6))) {
     sc_field_display({passagem_servico}, 'off');
-    // Ou pode apenas tirar a obrigatoriedade: sc_req({passagem_servico}, 'off');
 } else {
     sc_field_display({passagem_servico}, 'on');
-    // Torna o preenchimento obrigatório para compliance
-    sc_req({passagem_servico}, 'on'); 
 }

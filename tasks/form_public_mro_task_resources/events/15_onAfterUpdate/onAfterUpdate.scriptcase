@@ -4,4 +4,4 @@
 // da task e atualiza o campo no form mestre aberto.
 
 $var_total = mRecalcularEstimatedHours({task_id});
-sc_master_value("estimated_hours", $var_total);
+sc_master_value("budgeted_labor_hours", $var_total);

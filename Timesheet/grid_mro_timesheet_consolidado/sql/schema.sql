@@ -18,7 +18,7 @@ SELECT
     tk.task_id AS task_id,
     tk.task_code AS task_code,
     tk.task_name AS task_name,
-    tk.estimated_hours AS estimated_hours,
+    tk.budgeted_labor_hours AS estimated_hours,
     tk.is_nrc AS is_nrc,
     p.project_id AS project_id,
     p.p6_proj_id AS p6_proj_id,

@@ -235,6 +235,15 @@ Portanto os dois campos * 01 List if applicable e * 02 List if applicable devem 
 
 ## Sumario das alteracoes implementadas - WILLIAM BAUCH
 
+### `_Bibliotecas_Internas` — Nova lib barcodeJIC (montar e ler barcode)
+
+- Criado `_Bibliotecas_Internas/barcodeJIC.php` seguindo o padrao do projeto (funcoes globais soltas, sem classe — como mro_engine.php) com 2 funcoes:
+  - `mMontarBarcode($data)` — monta o barcode de 40/41 chars a partir dos dados da task (movido da funcao solta de blank_pdf_pack_jic).
+  - `mLerBarcode($barcode)` — decodifica um barcode de volta para componentes essenciais (tipo, jic, seq1/seq2/seq3, project_id, skill); retorna false em codigo invalido.
+- Metodo solto `mMontarBarcode.php` de `blank_pdf_pack_jic/methods` removido; chamada em `mCarregarDadosTask.php` agora usa `$data['barcode'] = mMontarBarcode($data);`.
+- Apps que usam a lib (vincular via checkbox de biblioteca interna na IDE): `blank_pdf_pack_jic`, `pdf_pack_jic` e `blank_mro_provedoria_bip`.
+- Validado: os 4 exemplos do cliente gerados corretamente e roundtrip mMontarBarcode -> mLerBarcode OK.
+
 ### `Timesheet/ctrl_abertura_nrc` — Geracao de codigo NRC hierarquica
 
 - O codigo gerava NR370021-01 (NR + JIC + hifen + 2 digitos), mas o cliente especifica N370021001 (N + JIC + 3 digitos).

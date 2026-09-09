@@ -21,22 +21,41 @@ Skill Code: as skills filhas já estão sendo cadastradas, porém o Skill Code P
 
 
 ## Cadastro da tarefa
-05) Ao informar as Skills, o sistema está atualizando o campo Estimated Hours (15 horas), porém não está atualizando igualmente o Budgeted Labor Hours (12 horas). Avaliar se é necessário manter os dois campos na lógica do sistema ou se o Estimated Hours pode ser removido, mantendo apenas o Budgeted Labor Hours.
+05) Ao informar as Skills, o sistema está atualizando o campo Estimated Hours (15 horas), porém não está atualizando igualmente o Budgeted Labor Hours (12 horas). Avaliar se é necessário manter os dois campos na lógica do sistema ou se o Estimated Hours pode ser removido, mantendo apenas o Budgeted Labor Hours. A equipe da DIGEX sugereiu tirar o campo Estimated Hours, mantendo apenas o Budgeted Labor Hours, mas precisamos avalidar se ele esta sendo usado no sistema antes.
 
 06) Base Phase Code: permitir que o campo seja editável a qualquer momento.
 
 ## Lista de Tarefa 
 07) No grid de tarefas, exibir a soma de Consumed Hours (Actual Labor Units).
+
 08) No grid de tarefas, limitar a quantidade de caracteres do campo Task Name, com o objetivo de reduzir a altura das linhas e tornar a visualização mais compacta.
 
 ## Gantt
 09) Rever a ordenação do campo Phase Code, exibindo no formato “Número - Descrição” (ex.: “1.4 - Hydraulic ON”) e respeitando a ordem definida em mro_project_phases.sort_order
+
 10) Durante os testes com um projeto recém-importado (GOL01/27), sem nenhuma data definida em Baseline, Target ou Actual, ao definir manualmente uma data em Target Start/End no formulário da tarefa, o Gantt ao buscar fallback apresenta um comportamento incorreto: a tarefa deixa de ser exibida como uma barra e passa a ser representada como um marcador de Milestone.
 
 ------------------
 Para avaliação
-Foi levantada a necessidade de permitir um layout de colunas específico para cada usuário na LISTA DE TAREFAS, de acordo com suas preferências. Cada área utiliza uma configuração de colunas diferente e, atualmente, sempre que o usuário acessa a tela de tarefas, é necessário reconfigurar manualmente as colunas exibidas. Anotação técnica: sc_field_init_off(campo1, campo2,...)
+11) Foi levantada a necessidade de permitir um layout de colunas específico para cada usuário na LISTA DE TAREFAS, de acordo com suas preferências. Cada área utiliza uma configuração de colunas diferente e, atualmente, sempre que o usuário acessa a tela de tarefas, é necessário reconfigurar manualmente as colunas exibidas. Anotação técnica: sc_field_init_off(campo1, campo2,...)
 Leonel: ajustar opções de travar layouts (Ganho de agilidade para planejar e programar no dia-dia)
+
+PROPOSTA E SOLUCAO WILLIAM:
+
+criar um campo em public.sec_users chamado "task_list_layout" do tipo varchar, que armazenará a configuração de layout de colunas para cada usuário. Será um lista com os nomes reais dos campos que existe no sql principal da grid.
+
+A gente libera para aparecer na grid todos os campos do select. mas filtra pra exebir somente os campos selecionados pelo usuário. A configuração de layout será salva no banco de dados e carregada automaticamente quando o usuário acessar a tela de tarefas.
+
+caso o usuario ainda não tenha lista, usaremos a lista padrao: task_id, task_description, status_badge, btn_mat, btn_fer, btn_mao, btn_predecessor, temp_provisoria, provider_pack_status, is_critical_path, is_rii, requires_rii, nr
+
+os campos podem ser ocultados com a macro:
+sc_field_init_off ({task_id}, {task_description}, ... {});
+
+para os 3 campos especiais que não existem no select, ele são campos virtuais. Podemos usar a macro:
+sc_field_display({btn_mat}, "off");
+sc_field_display({btn_fer}, "off");
+sc_field_display({btn_mao}, "off");
+
 
 
 

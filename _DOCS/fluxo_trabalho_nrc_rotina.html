@@ -196,8 +196,22 @@ flowchart LR
     LIB -- Não (SEM material) --> R1[RELEASED<br/>Task]
     %% OBS: nao criar assignments na ida para PENDING_PROVIDER (so cria em RELEASED final)
     LIB -- Sim (COM material<br/>is_blocking_task) --> PP[PENDING_PROVIDER<br/>Task]
-    PP -- grid_provedoria_release<br/>(lista PENDING_PROVIDER) --> BIP([bip de saída<br/>blank_mro_provedoria_bip<br/>separa materiais])
-    BIP -- botão 'Liberar' (RUN)<br/>grid_provedoria_release<br/>is_blocked_material=false --> R1[RELEASED<br/>Task]
+    PP -- grid_provedoria_release<br/>(lista PENDING_PROVIDER) --> BIP([Bip de Saída<br/>blank_mro_provedoria_bip<br/>separa materiais])
+
+    %% ============ MRO-133: provedoria decide como finalizar o pacote no bip ============
+    BIP --> DEC{Provedoria:<br/>como finalizar<br/>no bip?}
+    DEC -- "A) Pacote completo<br/>(100% bipado)" --> PC[pack COMPLETED<br/>grid: Liberação Completa]
+    PC -- "Liberação Completa<br/>(TOTAL)" --> R1
+    DEC -- "B) Parcial Obj 01<br/>(adiantar mecânica)" --> POK[pack PARTIAL_OK<br/>caixa VERDE]
+    POK -- "grid: Liberação Parcial<br/>(cria assignments)" --> RP[RELEASE_PARTIAL<br/>mecânica inicia]
+    RP -. provedoria continua<br/>separando restante .-> BIP
+    DEC -- "C) Parcial Obj 02<br/>(divergência/falta)" --> PDIV[pack PARTIAL_DIVERGENCE<br/>caixa VERMELHA]
+    PDIV -- "grid: Enviar p/ Programação<br/>+ nota de divergência" --> DIV[DIVERGENCE_PROVIDER<br/>aguarda programação]
+    DIV -- "Programação corrige<br/>materiais + caixa VERDE" --> RM{Regra Mestra:<br/>ainda tem material<br/>bloqueante?}
+    RM -- "Sim" --> PCO[PROVIDER_CONTINUE<br/>volta p/ provedoria]
+    PCO -. continua separação .-> BIP
+    RM -- "Não" --> R1
+
     R1 -. cria slots NOT_STARTED<br/>por skill (LABOR),<br/>sem mecânico .-> SV{menu_supervisor<br/>A Distribuir<br/>👤 Supervisor}
 
     %% Abas do menu_supervisor: Em Andamento (grid_public_mro_task_assignments_progress),
@@ -246,6 +260,14 @@ flowchart LR
     style LIB fill:#fff8e1,stroke:#f9a825,color:#000
     style PP fill:#fff3e0,stroke:#e65100,color:#000
     style BIP fill:#e3f2fd,stroke:#1565c0,color:#000
+    style DEC fill:#fff8e1,stroke:#f9a825,color:#000
+    style PC fill:#e8f5e9,stroke:#2e7d32,color:#000
+    style POK fill:#e8f5e9,stroke:#2e7d32,color:#000
+    style RP fill:#fff3e0,stroke:#e65100,color:#000
+    style PDIV fill:#fce4ec,stroke:#c62828,color:#000
+    style DIV fill:#fce4ec,stroke:#c62828,color:#000
+    style RM fill:#fff8e1,stroke:#f9a825,color:#000
+    style PCO fill:#fff3e0,stroke:#e65100,color:#000
     style R1 fill:#e8f5e9,stroke:#2e7d32,color:#000
     style SV fill:#fff8e1,stroke:#f9a825,color:#000
     style AS fill:#e8f5e9,stroke:#2e7d32,color:#000
@@ -269,12 +291,16 @@ flowchart LR
     style CM fill:#e8f5e9,stroke:#2e7d32,color:#000
     style REG fill:#f3e5f5,stroke:#6a1b9a,color:#000
 
-    %% Retorno tracejado laranja: AJ->PG(32)
-    linkStyle 32 stroke:#ff6f00,stroke-width:2px,stroke-dasharray: 5 5
-    %% Desbloqueio pos-liberacao NBLR->M (28) - cor Reavaliar (vermelho tracejado)
-    linkStyle 28 stroke:#c62828,stroke-width:2px,stroke-dasharray: 5 5
-    %% Provedoria libera (bip -> RELEASED): BIP->R1 (6) verde
-    linkStyle 6 stroke:#2e7d32,stroke-width:2px
+    %% Retorno tracejado laranja: AJ->PG(43)
+    linkStyle 43 stroke:#ff6f00,stroke-width:2px,stroke-dasharray: 5 5
+    %% Desbloqueio pos-liberacao NBLR->M (39) - cor Reavaliar (vermelho tracejado)
+    linkStyle 39 stroke:#c62828,stroke-width:2px,stroke-dasharray: 5 5
+    %% Provedoria Liberação Completa (PC->R1 = 8) verde
+    linkStyle 8 stroke:#2e7d32,stroke-width:2px
+    %% Provedoria continua separando (RP->BIP = 11) retorno laranja
+    linkStyle 11 stroke:#ff6f00,stroke-width:2px,stroke-dasharray: 5 5
+    %% Retorno p/ provedoria apos divergencia resolvida (PCO->BIP = 16) retorno vermelho
+    linkStyle 16 stroke:#c62828,stroke-width:2px,stroke-dasharray: 5 5
             </div>
         </div>
     </div>

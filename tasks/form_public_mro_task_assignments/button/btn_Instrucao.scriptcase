@@ -39,7 +39,7 @@ echo "
                     <li><strong>Custódia</strong> — mostra as ferramentas em custódia vinculadas ao seu crachá (nesta JIC e em outras JICs).</li>
                     <li><strong>Tarefa / Ver Anexo</strong> — atalhos para a tarefa e seus anexos.</li>
                     <li>O relógio acumula o tempo apontado e compara com as <strong>horas previstas</strong> da atribuição (verde = OK, amarelo = próximo do limite, vermelho = excedido).</li>
-                    <li>Se a JIC estiver <strong>bloqueada por material</strong>, o Play fica oculto e a tela mostra o bloqueio.</li>
+                    <li>A <strong>disponibilidade de material</strong> é tratada pelo fluxo da <strong>Provedoria/Programação</strong> (a task só chega liberada quando o material está ok) — o material <strong>não bloqueia</strong> o início do apontamento.</li>
                     <li>Não é possível ter <strong>dois apontamentos abertos</strong> ao mesmo tempo — o sistema bloqueia e mostra a tarefa em andamento.</li>
                 </ul>
             </div>
@@ -68,6 +68,17 @@ echo "
                     <li><strong>Último mecânico:</strong> se for o último ativo na JIC, o sistema verifica TODAS as ferramentas pendentes da JIC (inclusive de outros mecânicos) antes de enviar para Inspeção.</li>
                     <li>Use o botão <strong>Custódia</strong> para ver quais ferramentas estão pendentes e com quem.</li>
                     <li>Sempre <strong>pausar ou concluir</strong> antes de sair do posto — nunca feche o navegador com o relógio rodando.</li>
+                </ul>
+            </div>
+
+            <div style='font-size: 12px; font-weight: bold; color: #b84e00; text-transform: uppercase; margin-bottom: 6px;'>
+                <i class='fa-solid fa-ban'></i> Atribuição Bloqueada (BLOCKED)
+            </div>
+            <div style='font-size: 13px; color: #212529; line-height: 1.6; margin-bottom: 14px;'>
+                <ul style='margin: 0; padding-left: 20px;'>
+                    <li>Quando você reporta um <strong>impedimento (motivos 3, 4 ou 5)</strong>, sua atribuição fica <strong>BLOCKED</strong> e o apontamento é pausado. Ela <strong>continua aparecendo na sua lista de tarefas</strong> (Painel do Mecânico) com o status de bloqueio.</li>
+                    <li>Enquanto bloqueada, a JIC/task <strong>não muda de status</strong> — só a sua participação fica parada, aguardando a resolução do impedimento pelas áreas de apoio (Provedoria / Ferramentaria / Programação).</li>
+                    <li>Quando o <strong>impedimento for resolvido</strong> (o recurso for liberado), basta <strong>dar Play</strong> para <strong>retomar o apontamento</strong> — a atribuição volta para <strong>IN_PROGRESS</strong> automaticamente.</li>
                 </ul>
             </div>
 

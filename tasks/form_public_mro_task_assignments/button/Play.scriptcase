@@ -26,18 +26,6 @@ if (!empty({ds_ativa})) {
     }
 }
 
-// 2. MRO-115: Verifica se a tarefa esta bloqueada por falta de material
-$sql_block = "SELECT t.is_blocked_material
-              FROM mro_tasks t
-              JOIN mro_task_assignments ta ON ta.task_id = t.task_id
-              WHERE ta.assignment_id = {assignment_id}";
-sc_lookup(ds_block, $sql_block);
-
-if (!empty({ds_block}) && ({ds_block[0][0]} == 't' || {ds_block[0][0]} == 'true' || {ds_block[0][0]} == 1)) {
-    sc_error_message("Tarefa bloqueada por falta de material. Resolva o bloqueio antes de iniciar.");
-    sc_error_exit();
-}
-
 // =================================================================================
 // 3. INTELIGÊNCIA DE RETOMADA (RESUME) VS INÍCIO (START)
 // =================================================================================

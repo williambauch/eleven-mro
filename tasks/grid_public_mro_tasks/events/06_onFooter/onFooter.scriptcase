@@ -1,0 +1,107 @@
+<?php
+
+// ============================================================================
+// MRO-131 item 11 - Layout de colunas por usuario (lista de tarefas)
+// ----------------------------------------------------------------------------
+// ATENCAO: codigo INATIVO (comentado) - reordenacao despriorizada no momento.
+// O foco atual e validar apenas a OCLUSAO das colunas via macros nativas:
+//   sc_field_init_off -> onApplicationInit (escopo: Consulta + onApplicationInit)
+//   sc_field_display  -> onScriptInit      (escopo: Consulta + onScriptInit)
+//
+// O JS de REORDENACAO abaixo fica preservado como referencia para quando a
+// personalizacao for retomada (FASE 2). Para reativa-lo, remova os marcadores
+// CODIGO INATIVO INICIO/FIM.
+// ============================================================================
+
+// ============================================================================
+// CODIGO INATIVO (REORDENACAO) - INICIO
+// ============================================================================
+/*
+// Le a lista de colunas (ordem) gravada no onScriptInit na global [glo_layout_colunas]
+$var_json_layout = isset([glo_layout_colunas]) ? [glo_layout_colunas] : "";
+?>
+<script type="text/javascript">
+// =========================================================================
+// MRO-131 item 11 - Aplicar ORDEM do layout de colunas
+// =========================================================================
+function scMRO_aplicarLayoutColunas(listaCampos) {
+    if (!listaCampos || !Array.isArray(listaCampos) || listaCampos.length === 0) {
+        return;
+    }
+    var headerTr = document.querySelector("tr.sc-ui-grid-header-row");
+    if (!headerTr) { return; }
+    var mapaCampoNum = {};
+    headerTr.querySelectorAll("td.sc-col-fld").forEach(function(td) {
+        var cls = td.className || "";
+        var mCampo = cls.match(/css_([a-zA-Z0-9_]+)_label/);
+        var mNum = cls.match(/sc-col-fld-(\d+)/);
+        if (mCampo && mNum) {
+            mapaCampoNum[mCampo[1]] = parseInt(mNum[1], 10);
+        }
+    });
+    if (Object.keys(mapaCampoNum).length === 0) { return; }
+    var camposVisiveis = listaCampos.filter(function(c) {
+        return mapaCampoNum[c] !== undefined;
+    });
+    if (camposVisiveis.length === 0) { return; }
+    var trs = document.querySelectorAll(
+        "tr.sc-ui-grid-header-row, tr.scGridFieldOdd, tr.scGridFieldEven"
+    );
+    trs.forEach(function(tr) {
+        var filhos = Array.prototype.slice.call(tr.children)
+            .filter(function(c) { return c.tagName === "TD" || c.tagName === "TH"; });
+        if (filhos.length < 2) { return; }
+        var celulasCampo = [];
+        filhos.forEach(function(td) {
+            var cls = td.className || "";
+            var ehCampo = /css_[a-zA-Z0-9_]+_(label|grid_line)/.test(cls);
+            var mNum = cls.match(/sc-col-fld-(\d+)/);
+            if (ehCampo && mNum) {
+                celulasCampo.push({ td: td, num: parseInt(mNum[1], 10) });
+            }
+        });
+        if (celulasCampo.length < 2) { return; }
+        var celulaPorNum = {};
+        celulasCampo.forEach(function(c) { celulaPorNum[c.num] = c.td; });
+        celulasCampo.forEach(function(c) { c.td.remove(); });
+        var refNode = null;
+        for (var i = filhos.length - 1; i >= 0; i--) {
+            var td = filhos[i];
+            var cls = td.className || "";
+            var ehCampo = /css_[a-zA-Z0-9_]+_(label|grid_line)/.test(cls);
+            if (!ehCampo && td.parentNode === tr) {
+                refNode = td;
+                break;
+            }
+        }
+        camposVisiveis.forEach(function(c) {
+            var cel = celulaPorNum[mapaCampoNum[c]];
+            if (cel) { tr.insertBefore(cel, refNode); }
+        });
+    });
+}
+// =========================================================================
+function scMRO_initLayoutColunas() {
+    try {
+        // OBS: quando reativar, carregar aqui o JSON do layout vindo do PHP.
+        var layout = [];
+        if (layout && layout.length) {
+            scMRO_aplicarLayoutColunas(layout);
+        }
+    } catch (e) {
+        console.error("[LayoutColunas] erro ao aplicar:", e);
+    }
+}
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() {
+        setTimeout(scMRO_initLayoutColunas, 500);
+    });
+} else {
+    setTimeout(scMRO_initLayoutColunas, 500);
+}
+</script>
+<?php
+*/
+// ============================================================================
+// CODIGO INATIVO (REORDENACAO) - FIM
+// ============================================================================

@@ -5,7 +5,7 @@ SELECT
     task_name,
     parent_task_id,
     ata_chapter,
-    estimated_hours,
+    budgeted_labor_hours AS estimated_hours,
     oa_hours,
     estimated_material_cost,
     oa_material_cost,

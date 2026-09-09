@@ -22,8 +22,8 @@ function fn_calcular_oa_nrc($v_task_id, $v_projeto_atual)
     $mat_oa_final = 0;
 
     // Busca os valores orçamentados para esta NRC específica
-    // Nota: Ajuste 'estimated_hours' e 'estimated_material_cost' para os nomes reais das suas colunas na mro_tasks
-    sc_lookup(rs_totais_nrc, "SELECT COALESCE(estimated_hours, 0), COALESCE(estimated_material_cost, 0) 
+    // MRO-131: HH unificado em budgeted_labor_hours (estimated_hours descontinuado)
+    sc_lookup(rs_totais_nrc, "SELECT COALESCE(budgeted_labor_hours, 0), COALESCE(estimated_material_cost, 0) 
                               FROM mro_tasks WHERE task_id = $v_task_id");
                               
     $hh_nrc_atual  = (float) {rs_totais_nrc[0][0]};
@@ -41,7 +41,8 @@ function fn_calcular_oa_nrc($v_task_id, $v_projeto_atual)
     } else {
         // 2.1 - CÁLCULO DE MÃO DE OBRA (HH) - Regra do Transbordo Global
         // Soma todas as horas de OUTRAS NRCs deste projeto
-        $sql_hh_acumulado = "SELECT COALESCE(SUM(estimated_hours), 0) FROM mro_tasks 
+        // MRO-131: HH unificado em budgeted_labor_hours
+        $sql_hh_acumulado = "SELECT COALESCE(SUM(budgeted_labor_hours), 0) FROM mro_tasks 
                              WHERE project_id = $v_projeto_atual 
                              AND task_id <> $v_task_id 
                              AND is_nrc = true 

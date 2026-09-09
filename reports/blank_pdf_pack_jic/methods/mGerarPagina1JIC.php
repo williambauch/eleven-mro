@@ -93,8 +93,8 @@ function mGerarPagina1JIC($pdf, $data)
         $pdf->MultiCell(52.92, 0, htmlspecialchars($data['sn_instalado'] ?: ''), 0, 'L', false, 1, 84.14, 200.55, true); // p007 - S/N In (multilinha)
         // Fonte: 11px bold → 8.25pt
         $pdf->SetFont('helvetica', 'B', 8.25);
-        $pdf->Text(159.28, 201.08, $data['has_tools'] ? 'X' : ''); // p028 - Were Calibrating Tools Used (YES)
-        $pdf->Text(191.29, 201.08, $data['has_tools'] ? '' : 'X'); // p031 - Were Calibrating Tools Used (NO)
+        $pdf->Text(159.28, 201.08, $data['is_calibrated_tool'] ? 'X' : ''); // p028 - Were Calibrating Tools Used (YES)
+        $pdf->Text(191.29, 201.08, $data['is_calibrated_tool'] ? '' : 'X'); // p031 - Were Calibrating Tools Used (NO)
         // Fonte: 11px normal → 8.25pt
         $pdf->SetFont('helvetica', '', 8.25);
         $pdf->Text(1.32, 223.84, htmlspecialchars($data['executor_name'] ?: '')); // p012 - Performed By

@@ -12,10 +12,11 @@ Oi, Leonel! Seguem as anotações que consegui fazer da reunião. Por gentileza,
 Exemplo: hoje, ao fazer um Split de 0,88, o sistema gera 0,44 / 0,44. Se for realizado um novo Split sobre uma das atribuições de 0,44, o resultado atual seria 0,44 / 0,22 / 0,22, deixando a distribuição desproporcional. O esperado é que o total de 0,88 seja redistribuído igualmente entre as três atribuições, resultando em aproximadamente 0,29 / 0,29 / 0,29.
 btn_split_assignment
 -----
-*IMPORTANTE*: Foi questionada a necessidade de ter um tempo individual para cada mecânico ou se seria suficiente considerar apenas um tempo total para toda a tarefa, somando o tempo de todos que trabalharam nela. É necessário avaliar o impacto desse tipo de controle nos demais setores, como o de qualidade.
+SO ANOTAÇÃO NAO ´SERÁ IMPLEMENTADO *: Foi questionada a necessidade de ter um tempo individual para cada mecânico ou se seria suficiente considerar apenas um tempo total para toda a tarefa, somando o tempo de todos que trabalharam nela. É necessário avaliar o impacto desse tipo de controle nos demais setores, como o de qualidade.
 -----
 /////////////// feito até aqui ///////////////
-No CLOCK-OUT:
+
+5) No CLOCK-OUT:
 * "Pausa Curta" está OK.
 * "Fim de turno / Repasse": as atribuições repassadas devem voltar para o supervisor redistribuir (NÃO DEVEM IR PARA PROGRAMAÇÃO COMO É HOJE).
 * "Impedimento: Falta de Material, Impedimento: Aguardando Ferramenta / GSE, Impedimento: Inspetor / Engenharia": devem ir para a programação.
@@ -27,10 +28,35 @@ HOJE IMPLEMENTADO: Temos o motivo (2) "Fim de turno / Repasse", que possui dois 
 a) Há outros mecânicos ativos: encerra apenas a atribuição deste mecânico.
 b) É o último mecânico ativo: altera o status da tarefa para PENDING_PROG (Comportamento questionado na reunião).
 
+6) COMPORTAMENTO DESEJADO NA ABERTURA DA NR
+A tela de abertura da NR deverá ser simplificada, apresentando apenas os campos necessários para que o mecânico realize o preenchimento inicial da solicitação, conforme o modelo apresentado nos prints enviados.
+
+Ao clicar em “Abrir NR”, o Assignment/Timesheet do mecânico não deverá ser pausado, bloqueado ou sofrer qualquer alteração.
+
+O fluxo deverá funcionar da seguinte forma:
+O mecânico clica em “Abrir NR”.
+A tela simplificada de abertura da NR é apresentada.
+O mecânico preenche os dados necessários.
+- aqui entra o ponto de discusão sobre impeditivo , deve existir ou não, deve ser selecinado pelo mecanico ou não - 
+a existencia do impedidito muda o contexto abaixo:
+
+Após o preenchimento, a NR é encaminhada para a Programação ou Engenharia pelo botão do form especial do mecanico, conforme o fluxo definido.
+ não tem impeditivo:
+Concluído esse processo, o mecânico retorna normalmente ao seu Assignment/Timesheet, que deverá permanecer ativo durante todo o processo de abertura da NR.
+Ou seja, a abertura da NR deve ocorrer em paralelo à atividade que o mecânico já está executando, sem pausar, bloquear ou alterar o seu Assignment/Timesheet. Para o mecânico, após concluir a abertura e o encaminhamento da NR, o trabalho deve continuar normalmente, como se nenhuma alteração tivesse ocorrido em seu Assignment/Timesheet.
+
+quando tem impeditivo
+quando o mecânico encontra um achado durante a execução de uma rotina e abre a NRC, a rotina de origem não pode continuar enquanto a NRC não for avaliada — porque o achado pode afetar a segurança/continuidade do serviço. Então o sistema congela a origem (pausa relógio + BLOCKED assignment + flag is_blocked_labor) até a NRC filha ser resolvida e liberada (o aviso para retonar nesse assigment deve ser feita pela supervisor) quando ele ver que tem consdições de retomar esse trabalho. 
+
+o que precisa ser defindo de forma definitiva é se tem que escolher impedidito ou se toda nr deve ter o comportamento de  "não tem impeditivo" ou "quando tem impeditivo".
+
+---------------------------- ANOTAÇÕES AVULSAS  ----------------------------
+
 _Observação: durante a reunião, o Clodoaldo propôs que uma tarefa só possa ser encerrada quando um mecânico específico (normalmente o primeiro responsável pela tarefa) estiver definido como responsável pelo encerramento. Outro termo citado foi "mecânico licenciado", selecionado a partir de uma lista. Somente esse mecânico poderia encerrar a tarefa. Estou registrando essa proposta neste escopo apenas para estudo e avaliação de viabilidade._
 
 
 Eu preciso de ajuda para entender melhor a questão que a Gabriela trouxe sobre o tempo de trabalho da Rotina não dever ser pausado enquanto o mecânico estiver executando uma Não Rotina filha.
+LEONEL DIZ: ok, basicamente , o quando ela clicar em abrir NR, o clock in dela na JIC NÃO deve parar, pois o tempo que ela passar abrindo as NRs referente a JIC deve contar no tempo usado da JIC. o tempo gasto em NR deve ser contado quando o mecanico iniciar o serviço (clock in) na NR efetivamente
 
 
 // ROTA 3: FIM DE TURNO / REPASSE

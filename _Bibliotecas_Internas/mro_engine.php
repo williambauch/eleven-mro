@@ -47,7 +47,8 @@ function fn_calcular_oa_nrc($v_task_id, $v_projeto_atual, $debug = false) {
     $mat_oa_final = 0;
 
     // Busca os valores atualizados e o Status da NRC atual
-    $sql_totais = "SELECT COALESCE(estimated_hours, 0), COALESCE(estimated_material_cost, 0), status_code 
+    // MRO-131: HH unificado em budgeted_labor_hours (estimated_hours descontinuado)
+    $sql_totais = "SELECT COALESCE(budgeted_labor_hours, 0), COALESCE(estimated_material_cost, 0), status_code 
                    FROM mro_tasks WHERE task_id = " . $v_task_id;
     sc_lookup(rs_totais_nrc, $sql_totais);
     
@@ -73,7 +74,8 @@ function fn_calcular_oa_nrc($v_task_id, $v_projeto_atual, $debug = false) {
         $log .= "Cálculo: Entrou na regra de Transbordo.\n";
         
         // Acumulado HH
-        $sql_hh_acumulado = "SELECT COALESCE(SUM(estimated_hours), 0) FROM mro_tasks 
+        // MRO-131: HH unificado em budgeted_labor_hours
+        $sql_hh_acumulado = "SELECT COALESCE(SUM(budgeted_labor_hours), 0) FROM mro_tasks 
                              WHERE project_id = $v_projeto_atual AND task_id <> $v_task_id 
                              AND is_nrc = true AND status_code IN ('RELEASED', 'PENDING_OA', 'APPROVED', 'COMPLETED', 'CLOSED')";
         sc_lookup(rs_hh_acum, $sql_hh_acumulado);
@@ -363,12 +365,13 @@ function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, 
 
     // ====================================================================
     // 2.1 MRO-126: COMPLETA DADOS BASICOS DA TASK ANTES DA LIBERACAO
-    //      Se estimated_hours estiver vazio, soma budgeted_hours.
+    //      Se budgeted_labor_hours estiver vazio, soma budgeted_hours (LABOR).
     //      Se skill_code estiver vazio, usa o primeiro recurso LABOR
     //      com skill cadastrada, respeitando a ordem da alocacao.
+    //      MRO-131: HH unificado em budgeted_labor_hours.
     // ====================================================================
     sc_lookup(rs_dados_task, "SELECT task_code,
-                    estimated_hours,
+                    budgeted_labor_hours,
                     skill_code
                     FROM mro_tasks
                     WHERE task_id = " . $v_task_id);
@@ -388,7 +391,7 @@ function fn_liberar_task_para_execucao($v_task_id, $v_projeto_atual, $v_status, 
         $var_horas_recalculadas = !empty({rs_horas_task}) ? (float){rs_horas_task[0][0]} : 0;
 
         sc_exec_sql("UPDATE mro_tasks
-                     SET estimated_hours = " . $var_horas_recalculadas . "
+                     SET budgeted_labor_hours = " . $var_horas_recalculadas . "
                      WHERE task_id = " . $v_task_id);
     }
 
