@@ -4,7 +4,7 @@
   "nome_tabela": "grid_public_mro_task_assignments_progress",
   "descricao": "Lista de ASSIGNMENT em ASSIGNED e IN_PROGRESS",
   "login": "william",
-  "data_alteracao": "2026-08-31 10:06",
+  "data_alteracao": "2026-09-03 09:16",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "public.mro_employees",

@@ -50,4 +50,54 @@ switch ($var_situacao) {
 }
 
 // Exibe o badge no campo de situação da linha
+{label_situacao} = $var_badge;// ====================================================================
+// onRecord da grid_public_mro_task_materials
+// MRO-133: transforma o campo virtual "situacao" em badge colorido
+// para a programação entender o estado de cada material:
+//   - JA_BIPADO      -> verde "Separado" + quem/quando
+//   - PRECISA_BIPAR  -> amarelo "Precisa bipar"
+//   - NAO_BLOQUEANTE -> cinza "Não bloqueante"
+//   - SEM_SALDO      -> vermelho "Sem saldo" (committed < planned)
+//   - APLICADO       -> azul "Aplicado"
+// ====================================================================
+
+$var_situacao = {situacao};
+
+switch ($var_situacao) {
+
+    case 'JA_BIPADO':
+        // Já separado pela provedoria: badge verde único com quem e quando bipou
+        // Converte o timestamp em data/hora pt-BR (dd/mm/aaaa hh:mm)
+        $var_sep_dt = {separated_at};
+        $var_sep_txt = !empty($var_sep_dt) ? date('d/m/Y H:i', strtotime($var_sep_dt)) : '';
+        $var_badge = "<span style='background:#d4edda; color:#155724; padding:2px 10px; border-radius:10px; font-weight:bold; font-size:11px; white-space:nowrap; display:inline-block;'><i class='fa-solid fa-circle-check'></i> Separado $var_sep_txt <br> por {separated_by}</span>";
+        break;
+
+    case 'PRECISA_BIPAR':
+        // Elegível e ainda não separado: badge amarelo
+        $var_badge = "<span style='background:#fff3cd; color:#856404; padding:2px 8px; border-radius:10px; font-weight:bold; font-size:11px; white-space:nowrap;'><i class='fa-solid fa-hourglass-half'></i> Precisa bipar</span>";
+        break;
+
+    case 'NAO_BLOQUEANTE':
+        // Não bloqueia a task (is_blocking_task = false): badge cinza
+        $var_badge = "<span style='background:#e9ecef; color:#495057; padding:2px 8px; border-radius:10px; font-weight:bold; font-size:11px; white-space:nowrap;'><i class='fa-solid fa-minus'></i> Não bloqueante</span>";
+        break;
+
+    case 'SEM_SALDO':
+        // Saldo empenhado menor que o planejado: badge vermelho
+        $var_badge = "<span style='background:#f8d7da; color:#721c24; padding:2px 8px; border-radius:10px; font-weight:bold; font-size:11px; white-space:nowrap;' title='Saldo empenhado (committed_qty) menor que o planejado (planned_qty)'><i class='fa-solid fa-triangle-exclamation'></i> Sem saldo</span>";
+        break;
+
+    case 'APLICADO':
+        // Material já aplicado (is_applied = true): badge azul
+        $var_badge = "<span style='background:#cce5ff; color:#004085; padding:2px 8px; border-radius:10px; font-weight:bold; font-size:11px; white-space:nowrap;'><i class='fa-solid fa-check'></i> Aplicado</span>";
+        break;
+
+    default:
+        // Situação desconhecida: mostra o valor cru
+        $var_badge = "<span style='color:#6c757d; font-size:11px;'>" . htmlspecialchars((string)$var_situacao) . "</span>";
+        break;
+}
+
+// Exibe o badge no campo de situação da linha
 {label_situacao} = $var_badge;

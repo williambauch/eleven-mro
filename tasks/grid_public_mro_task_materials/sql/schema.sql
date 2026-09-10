@@ -20,13 +20,6 @@ SELECT
     tm.separated_at AS separated_at,
     tm.separated_by AS separated_by,
     (tm.separated_at IS NOT NULL) AS is_separated,
-    -- MRO-133: campo virtual de SITUAÇÃO do material para a programação entender
-    -- o que já foi bipado e o que precisa de ação:
-    --   JA_BIPADO      = já separado pela provedoria (separated_at preenchido)
-    --   NAO_BLOQUEANTE = não bloqueia a task (is_blocking_task = false) — não bipa
-    --   APLICADO       = já aplicado (is_applied = true) — não bipa
-    --   SEM_SALDO      = sem saldo empenhado p/ cobrir o planejado (committed < planned)
-    --   PRECISA_BIPAR  = elegível e aguardando separação
     CASE
         WHEN tm.separated_at IS NOT NULL THEN 'JA_BIPADO'
         WHEN m.is_blocking_task IS NOT TRUE THEN 'NAO_BLOQUEANTE'

@@ -4,7 +4,7 @@
   "nome_tabela": "grid_public_mro_task_assignments_blocked",
   "descricao": "Lista de ASSIGNMENT em BLOCKED",
   "login": "william",
-  "data_alteracao": "2026-08-31 10:06",
+  "data_alteracao": "2026-09-04 15:02",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "public.mro_employees",

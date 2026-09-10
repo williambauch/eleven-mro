@@ -4,7 +4,7 @@
   "nome_tabela": "ctrl_abertura_nrc",
   "descricao": "-- APP DESCONTINUADO --",
   "login": "admin",
-  "data_alteracao": "2026-07-27 11:28",
+  "data_alteracao": "2026-09-08 14:35",
   "nomeconexao": "conn_mro",
   "variaveis_globais": [
     "glo_origem",

@@ -1,0 +1,20 @@
+<?php
+// ============================================================
+// BOTÃO DE BARRA DE AÇÃO: btn_material
+// ============================================================
+// Tipo    : LINK
+// Label   : Material
+// Ícone   : fas fa-box
+// Display : btn
+// Formato : icon_text
+// Estados:
+//   - state1 | label="Material" | fas fa-box
+//
+// ── LIGAÇÃO ──────────────────────────────────────────
+// App destino: grid_public_mro_task_materials (C)
+// Abertura    : Modal
+// Modal       : 1200 x 900
+// Parâmetros:
+//   - [Campo] task_id → task_id
+//   - [Global] usr_groups
+// ============================================================

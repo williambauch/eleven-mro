@@ -1,5 +1,7 @@
 <?php
 
+sc_btn_disabled('ok', 'off');
+
 // Injeta a biblioteca do SweetAlert e cria um "escutador" de clique exclusivo para o botão OK
 echo "
 <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>

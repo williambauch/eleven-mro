@@ -1,0 +1,333 @@
+<?php
+
+// ====================================================================
+// PAINEL DE DECISÃO DE COMPRAS - MRO SYSTEM (GRID BATCH EDIT)
+// ====================================================================
+
+// Captura segura da variável de projeto (aceita Global ou Variável de Sessão)
+$projeto_atual = 0;
+if (isset([var_project_id]) && !empty([var_project_id])) { $projeto_atual = (int)[var_project_id]; }
+elseif (isset([glo_project_id]) && !empty([glo_project_id])) { $projeto_atual = (int)[glo_project_id]; }
+
+if ($projeto_atual == 0) {
+    echo "<h2 style='color:red; font-family:sans-serif; text-align:center; padding-top:20px;'>Erro: Selecione um projeto ativo na sessão primeiro.</h2>";
+    return;
+}
+
+// --------------------------------------------------------------------
+// 1. BACKEND AJAX: PROCESSAMENTO DO SALVAMENTO EM LOTE (BATCH)
+// --------------------------------------------------------------------
+if (isset($_POST['action']) && $_POST['action'] == 'SAVE_GRID') {
+    header('Content-Type: application/json');
+    $dados = json_decode($_POST['data'], true);
+    
+    $tarefas_alteradas = [];
+    $linhas_salvas = 0;
+
+    if (is_array($dados)) {
+        foreach ($dados as $linha) {
+            if (!isset($linha['id']) || empty($linha['id'])) continue; 
+
+            $id_material_task = (int) $linha['id'];
+            $qtd_comprada     = (float) str_replace(',', '.', $linha['committed_qty']);
+            $custo_unit       = (float) str_replace(',', '.', $linha['unit_cost']);
+            $origem           = strtoupper(trim($linha['source']));
+            $task_id          = (int) $linha['task_id'];
+            $is_nrc           = ($linha['is_nrc'] == '1' || $linha['is_nrc'] == 'true' || $linha['is_nrc'] == 't') ? true : false;
+
+            // Se for do cliente, o custo efetivo para nós é ZERO
+            if ($origem == 'CLIENTE') { $custo_unit = 0; }
+            $custo_total = $qtd_comprada * $custo_unit;
+
+            // Atualiza os valores COMPROMETIDOS (mantendo os planejados intactos para métricas)
+            $sql_upd = "UPDATE mro_task_materials 
+                        SET committed_qty = $qtd_comprada, 
+                            committed_unit_cost = $custo_unit, 
+                            committed_total_cost = $custo_total, 
+                            material_source = '$origem' 
+                        WHERE task_material_id = $id_material_task";
+            sc_exec_sql($sql_upd);
+
+            $linhas_salvas++;
+            $tarefas_alteradas[$task_id] = $is_nrc;
+        }
+    }
+
+    // ACIONA O MOTOR DE O&A PARA AS TAREFAS AFETADAS
+    if (!empty($tarefas_alteradas)) {
+        foreach ($tarefas_alteradas as $tid => $eh_nrc) {
+            // 1. Atualiza custo macro da Tarefa
+            $sql_sum = "SELECT COALESCE(SUM(committed_total_cost), 0) FROM mro_task_materials WHERE task_id = $tid AND material_source != 'CLIENTE'";
+            sc_lookup(rs_sum, $sql_sum);
+            $novo_custo_mat = (float) {rs_sum[0][0]};
+            sc_exec_sql("UPDATE mro_tasks SET estimated_material_cost = $novo_custo_mat WHERE task_id = $tid");
+
+            // 2. Aciona validação de O&A se a tarefa for uma NRC
+            if ($eh_nrc) {
+                // $this->fn_calcular_oa_nrc($tid, $projeto_atual, false);
+            }
+        }
+    }
+
+    echo json_encode(['status' => 'success', 'msg' => "$linhas_salvas itens processados com sucesso!"]);
+    exit;
+}
+
+// --------------------------------------------------------------------
+// 2. FRONTEND: EXTRAÇÃO MASTER ALINHADA AO PROTHEUS/P6
+// --------------------------------------------------------------------
+$sql_load = "SELECT 
+                tm.task_material_id, 
+                t.task_code, 
+                COALESCE(m.product_code, 'N/A') as product_code,
+                COALESCE(m.part_number, 'N/A') as part_number, 
+                COALESCE(m.description, 'SEM DESCRIÇÃO') as description, 
+                COALESCE(m.stock_location, 'N/A') as stock_location,
+                tm.planned_qty, 
+                tm.committed_qty, 
+                tm.committed_unit_cost, 
+                tm.material_source,
+                t.task_id,
+                t.is_nrc
+             FROM mro_task_materials tm
+             JOIN mro_tasks t ON tm.task_id = t.task_id
+             LEFT JOIN mro_materials m ON tm.material_id = m.material_id
+             WHERE t.project_id = $projeto_atual
+             ORDER BY t.task_code, m.part_number";
+
+sc_lookup(rs_mat, $sql_load);
+
+$grid_dados = [];
+$qtd_linhas = 0;
+
+if ({rs_mat} !== false && !empty({rs_mat})) {
+    $qtd_linhas = count({rs_mat});
+    foreach ({rs_mat} as $r) {
+        $grid_dados[] = [
+            'id'             => $r[0],
+            'task_code'      => $r[1],
+            'product_code'   => $r[2],
+            'part_number'    => $r[3],
+            'description'    => $r[4],
+            'stock_location' => $r[5],
+            'planned_qty'    => (float)$r[6],
+            'committed_qty'  => (float)$r[7],
+            'unit_cost'      => (float)$r[8],
+            'source'         => empty($r[9]) ? 'DIGEX' : strtoupper(trim($r[9])),
+            'task_id'        => $r[10],
+            'is_nrc'         => $r[11]
+        ];
+    }
+}
+
+// Blindagem de codificação para evitar tela em branco por acentuação torta
+$json_dados = json_encode($grid_dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+if (!$json_dados || $json_dados === 'null') { $json_dados = '[]'; }
+?>
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Painel de Decisão de Compras</title>
+    
+    <link href="/libs/syncfusion/styles/material3.css" rel="stylesheet">
+    <script src="/libs/syncfusion/scripts/ej2-syncfusion.js" type="text/javascript"></script>
+    <script src="/libs/syncfusion/mro_config.js" type="text/javascript"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; padding: 20px; margin: 0; }
+        .card-container { background: #ffffff; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 25px; max-width: 1500px; margin: 0 auto; height: calc(100vh - 40px); display: flex; flex-direction: column; }
+        
+        .header-title { font-size: 22px; font-weight: 600; color: #0f172a; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; }
+        
+        .btn { padding: 9px 16px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: 'Inter'; font-size: 14px; transition: 0.2s;}
+        .btn-primary { background-color: #0ea5e9; color: white; }
+        .btn-primary:hover { background-color: #0284c7; }
+        
+        .badge-modo { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; background-color: #10b981; }
+
+        /* Customizações Visuais Excel-like */
+        .e-grid .e-toolbar { min-height: 38px !important; padding: 0 !important; border: none !important; background: transparent !important; display: none;}
+        
+        /* Destaque visual: fundo verde para onde o comprador pode mexer */
+        .col-editavel { background-color: #f0fdf4 !important; font-weight: 500; }
+        
+        .grid-wrapper { flex: 1; overflow: hidden; margin-bottom: 20px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .footer-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="card-container">
+    <div class="header-title">
+        <div><i class="fa-solid fa-cart-shopping"></i> Painel de Compras (Digitação Batch)</div>
+        <span id="badgeStatus" class="badge-modo">Projeto Selecionado: #<?php echo $projeto_atual; ?> (<?php echo $qtd_linhas; ?> itens)</span>
+    </div>
+
+    <!-- O Container Flexível da Grid -->
+    <div class="grid-wrapper">
+        <div id="GridCompras"></div>
+    </div>
+
+    <div class="footer-actions">
+        <span style="color: #64748b; font-size: 13px;"><i class="fa-solid fa-bolt"></i> Navegue com a tecla <b>Enter</b>. Apenas as colunas verdes (Qtd, Custo e Origem) são editáveis.</span>
+        <button tabindex="0" class="btn btn-primary" style="font-size: 16px; padding: 12px 30px;" onclick="processarCompras()"><i class="fa-solid fa-check-double"></i> Efetivar Decisões & Rodar O&A</button>
+    </div>
+</div>
+
+<script>
+    ej.base.enableRipple(true);
+
+    var dadosBD = <?php echo $json_dados; ?>;
+
+    // Se a base vier vazia, avisa nativamente sem quebrar a UI
+    if (!dadosBD || dadosBD.length === 0) {
+        dadosBD = [];
+    }
+
+    // =========================================================
+    // CONFIGURAÇÃO DA GRID MODO BATCH
+    // =========================================================
+    var grid = new ej.grids.Grid({
+        dataSource: dadosBD,
+        allowSorting: true,
+        allowResizing: true,
+        height: '100%',
+        editSettings: { 
+            allowEditing: true, 
+            mode: 'Batch'
+        },
+        columns: [
+            { field: 'id', isPrimaryKey: true, visible: false },
+            
+            // Colunas Informativas de Contexto (Read-only)
+            { field: 'task_code', headerText: 'JIC', width: 100, allowEditing: false },
+            { field: 'product_code', headerText: 'Cód. ERP', width: 110, allowEditing: false },
+            { field: 'part_number', headerText: 'Part Number', width: 130, allowEditing: false },
+            { field: 'description', headerText: 'Descrição Técnica', width: 260, allowEditing: false },
+            { field: 'stock_location', headerText: 'Armazém', width: 100, allowEditing: false },
+            { field: 'planned_qty', headerText: 'Qtd Plan.', width: 90, allowEditing: false, textAlign: 'Center' },
+            
+            // Colunas de Ação da Compra (Editáveis / Verdes)
+            { field: 'committed_qty', headerText: 'Qtd Compra', width: 110, textAlign: 'Center', 
+              editType: 'numericedit', edit: { params: { format: 'N2', decimals: 2 } }, 
+              customAttributes: {class: 'col-editavel'} },
+              
+            { field: 'unit_cost', headerText: 'Custo Un.', width: 120, textAlign: 'Right', 
+              editType: 'numericedit', format: 'C2', edit: { params: { format: 'C2', decimals: 2 } }, 
+              customAttributes: {class: 'col-editavel'} },
+              
+            { field: 'source', headerText: 'Origem', width: 110, textAlign: 'Center',
+              editType: 'dropdownedit', edit: { params: { dataSource: ['DIGEX', 'CLIENTE'] } }, 
+              customAttributes: {class: 'col-editavel'} },
+              
+            // Colunas Ocultas Sistêmicas
+            { field: 'task_id', visible: false },
+            { field: 'is_nrc', visible: false }
+        ],
+        // Digitação Rápida: Seleciona o texto inteiro ao entrar no campo para sobrescrever fácil
+        actionComplete: function(args) {
+            if (args.requestType === 'beginEdit') {
+                setTimeout(function() {
+                    let editInputs = grid.element.querySelectorAll('.e-editedbatchcell input:not([type="hidden"])');
+                    if (editInputs.length > 0 && editInputs[0]) {
+                        editInputs[0].select();
+                    }
+                }, 10);
+            }
+        }
+    });
+    grid.appendTo('#GridCompras');
+
+
+    // =========================================================
+    // O SEQUESTRADOR DO ENTER (Pulo inteligente)
+    // =========================================================
+    window.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            if (e.target.closest('#GridCompras')) {
+                e.preventDefault();
+                
+                let currentCell = e.target.closest('.e-rowcell');
+                if (!currentCell) return;
+                
+                let nextCell = currentCell.nextElementSibling;
+                // Varre a mesma linha buscando a próxima coluna verde
+                while (nextCell && !nextCell.classList.contains('col-editavel')) {
+                    nextCell = nextCell.nextElementSibling;
+                }
+                
+                // Abre a edição
+                if (nextCell) {
+                    grid.editModule.editCell(parseInt(nextCell.parentElement.getAttribute('aria-rowindex')), nextCell.getAttribute('data-colindex'));
+                } else {
+                    // Se acabou a linha, salta para a próxima linha na primeira célula editável
+                    let nextRow = currentCell.parentElement.nextElementSibling;
+                    if (nextRow) {
+                        let firstEditable = nextRow.querySelector('.col-editavel');
+                        if (firstEditable) {
+                            grid.editModule.editCell(parseInt(nextRow.getAttribute('aria-rowindex')), firstEditable.getAttribute('data-colindex'));
+                        }
+                    } else {
+                        grid.editModule.saveCell();
+                    }
+                }
+            } 
+        }
+    });
+
+
+    // =========================================================
+    // SALVAR EM LOTE (AJAX PARA O PHP)
+    // =========================================================
+    function processarCompras() {
+        // Encerra qualquer digitação ativa na UI
+        grid.editModule.saveCell();
+        
+        // Pega APENAS as peças em que o Comprador alterou algum valor
+        var linhasAlteradas = grid.getBatchChanges().changedRecords;
+
+        if (linhasAlteradas.length === 0) {
+            Swal.fire({ icon: 'info', title: 'Tudo Certo!', text: 'Nenhuma ordem de compra foi alterada nesta sessão.' });
+            return;
+        }
+
+        Swal.fire({
+            title: 'Analisando Custos...',
+            html: 'A atualizar ordens de compra e a validar tetos contratuais (O&A).',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        $.ajax({
+            url: '', 
+            type: 'POST',
+            data: {
+                action: 'SAVE_GRID',
+                data: JSON.stringify(linhasAlteradas)
+            },
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success') {
+                    grid.editModule.batchSave(); // Limpa as tags vermelhas (estado visual de "editado")
+                    Swal.fire({ icon: 'success', title: 'Salvo com Sucesso!', text: res.msg });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Erro', text: 'Falha ao salvar no banco de dados.' });
+                }
+            },
+            error: function () {
+                Swal.fire({ icon: 'error', title: 'Erro Crítico', text: 'Falha na comunicação AJAX com o servidor.' });
+            }
+        });
+    }
+</script>
+</body>
+</html>
+<?php

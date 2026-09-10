@@ -1,0 +1,290 @@
+{
+  "nome": "form_public_task_list_layout",
+  "tipo": "Form",
+  "nome_tabela": "\"public\".sec_users",
+  "descricao": "Define as colunas que serão exibidas e Grid Task",
+  "login": "william",
+  "data_alteracao": "2026-09-09 14:46",
+  "nomeconexao": "conn_mro",
+  "tabelas": [
+    "public.sec_users"
+  ],
+  "variaveis_globais": [
+    "usr_login",
+    "usr_name"
+  ],
+  "campos": [
+    {
+      "nome": "activation_code",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "active",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "email",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "login",
+      "tipo": "varchar",
+      "required": true,
+      "pk": true,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": true,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": true,
+        "chave_primaria": true
+      }
+    },
+    {
+      "nome": "mfa",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "mfa_last_updated",
+      "tipo": "datetime",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "DATAHORA",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "dd/mm/aaaa;hh:ii:ss",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "name",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "phone",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "picture",
+      "tipo": "bytea",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "IMAGEM",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "priv_admin",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "pswd",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "pswd_last_updated",
+      "tipo": "datetime",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "DATAHORA",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "dd/mm/aaaa;hh:ii:ss",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "role",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "TEXTO",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
+      "nome": "task_list_layout",
+      "tipo": "varchar",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "opcoes": {
+        "tipo": "select",
+        "origem": "lookup",
+        "multipla": false,
+        "sql": "SELECT id, descricao FROM (VALUES ('task_id', 'Task Id'), ('wbs_id', 'WBS Id'), ('task_code', 'Task Code'), ('task_name', 'Task Name'), ('task_type', 'Task Type'), ('is_nrc', 'Is NRC'), ('parent_task_id', 'Parent Task Id'), ('root_task_id', 'Root Task Id'), ('ata_chapter', 'ATA Chapter'), ('jic_number', 'JIC Number'), ('zone', 'Zone'), ('requires_rii', 'Requires RII'), ('is_ojt_eligible', 'Is OJT Eligible'), ('status_code', 'Status Code'), ('target_start', 'Target Start'), ('target_end', 'Target End'), ('actual_start', 'Actual Start'), ('actual_end', 'Actual End'), ('created_at', 'Created At'), ('updated_at', 'Updated At'), ('target_duration_hours', 'Target Duration Hours'), ('skill_code', 'Skill Code'), ('is_blocked_material', 'Is Blocked Material'), ('is_blocked_tool', 'Is Blocked Tool'), ('is_blocked_labor', 'Is Blocked Labor'), ('is_critical_path', 'Critical Path'), ('baseline_start', 'Baseline Start'), ('baseline_end', 'Baseline End'), ('amm_reference', 'AMM Reference'), ('access_panel', 'Access Panel'), ('estimated_hours', 'Estimated Hours'), ('instruction_text', 'Instruction Text'), ('safety_warnings', 'Safety Warnings'), ('tools_required', 'Tools Required'), ('deferment_status', 'Deferment Status'), ('deferment_reason', 'Deferment Reason'), ('nrc_status', 'NRC Status'), ('project_id', 'Project Id'), ('origin_document', 'Origin Document'), ('document_reference', 'Document Reference'), ('mpd_reference', 'MPD Reference'), ('budgeted_labor_hours', 'Budgeted Labor Hours'), ('p6_actual_hours', 'P6 Actual Hours'), ('consumed_hours', 'MRO Actual Labor'), ('resource_list', 'Resource List'), ('phase_code', 'Phase Code'), ('baseline_phase_code', 'Baseline Phase Code'), ('frequency', 'Frequency'), ('access_panels', 'Access Panels'), ('zone_area', 'Zone Area'), ('is_rii', 'Is RII'), ('is_oa', 'Is OA'), ('oa_hours', 'OA Hours'), ('oa_material_cost', 'OA Material Cost'), ('oa_batch_id', 'OA Batch Id'), ('estimated_material_cost', 'Estimated Material Cost'), ('created_by', 'Created By'), ('corrective_action', 'Corrective Action'), ('is_milestone', 'Is Milestone'), ('is_blocked_predecessor', 'Is Blocked Predecessor'), ('is_predecessor_manual', 'Is Predecessor Manual'), ('pending_id', 'Pending Id'), ('provider_pack_status', 'Provider Pack Status'), ('task_description', 'Task Description (code - name)'), ('tem_provedoria', 'Provedoria'), ('status_badge', 'Status'), ('btn_mat', 'Blocked Material (acao)'), ('btn_fer', 'Blocked Tool (acao)'), ('btn_mao', 'Blocked Labor (acao)'), ('btn_predecessor', 'Blocked Predecessor (acao)') ) AS t(id, descricao)"
+      },
+      "configuracao": {
+        "html_tipo": "SELECT",
+        "tipo_dado": "DUPLO_SELECT",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    }
+  ]
+}

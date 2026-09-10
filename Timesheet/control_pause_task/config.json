@@ -3,7 +3,7 @@
   "tipo": "Control",
   "nome_tabela": "control_pause_task",
   "login": "admin",
-  "data_alteracao": "2026-08-31 18:24",
+  "data_alteracao": "2026-09-04 10:43",
   "nomeconexao": "conn_mro",
   "variaveis_globais": [
     "glo_assignment_id",

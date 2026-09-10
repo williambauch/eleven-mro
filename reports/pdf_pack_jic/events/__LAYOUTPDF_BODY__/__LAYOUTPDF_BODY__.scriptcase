@@ -8,7 +8,6 @@
             sc_pdf_print($cell_t_document_reference);
             sc_pdf_print($cell_t_ata_chapter);
             sc_pdf_print_mult($cell_t_zone_area, 2.8222222222222);
-            sc_pdf_print($cell_t_estimated_hours);
             sc_pdf_print($cell_ac_work_order);
             sc_pdf_print($cell_aircraft_registration);
             sc_pdf_print($cell_aircraft_esn);

@@ -9,7 +9,7 @@
 // Formato : icon_text
 // Estados:
 //   - state_released | label="Liberação Completa" | fas fa-circle | visual=yellow
-//   - state_partial | label="Liberação Parcial" | fas fa-circle-half-stroke | visual=violet
+//   - state_partial | label="Liberação Parcial" | fas fa-circle-half-stroke | visual=teal
 //   - state_divergence | label="Enviar para Programação" | fas fa-triangle-exclamation | visual=grey
 //
 // Ação: evento Ajax "actbtn_btn_barra_liberacao_onClick" (events_ajax/)

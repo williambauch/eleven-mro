@@ -17,8 +17,8 @@ $sql = "SELECT
             id_pai, 
 			codigo_atividade,
             nome_tarefa, 
-            data_inicio_str as data_inicio, 
-            data_fim_str as data_fim, 
+            to_char(data_inicio, 'YYYY-MM-DD') as data_inicio, 
+            to_char(data_fim, 'YYYY-MM-DD') as data_fim, 
             progresso, 
             tipo, 
             predecessores 

@@ -4,4 +4,5 @@
 {assignment_id}=[glo_assignment_id];
 {assignment_id_sel} = [glo_assignment_id_sel] ?? '';
 
+
 sc_field_display({passagem_servico}, "off");

@@ -1,0 +1,13 @@
+{
+  "nome": "blank_painel_compras",
+  "tipo": "Blank",
+  "nome_tabela": "blank_painel_compras",
+  "login": "admin",
+  "data_alteracao": "2026-09-09 13:33",
+  "nomeconexao": "conn_mro",
+  "variaveis_globais": [
+    "glo_project_id",
+    "var_project_id"
+  ],
+  "campos": []
+}

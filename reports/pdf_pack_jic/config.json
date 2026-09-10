@@ -3,7 +3,7 @@
   "tipo": "Form",
   "nome_tabela": "pdf_pack_jic",
   "login": "admin",
-  "data_alteracao": "2026-07-20 15:05",
+  "data_alteracao": "2026-09-08 14:23",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "mro_aircraft",
@@ -168,6 +168,25 @@
       }
     },
     {
+      "nome": "estimated_hours",
+      "tipo": "numeric",
+      "required": false,
+      "pk": false,
+      "ajuda": {
+        "tipo": "Tippy"
+      },
+      "configuracao": {
+        "html_tipo": "TEXT",
+        "tipo_dado": "VALOR",
+        "aceita_neg": "N",
+        "obrigatorio": false,
+        "formato_data": "NADA",
+        "texto_transforma": "NADA",
+        "read_only": false,
+        "chave_primaria": false
+      }
+    },
+    {
       "nome": "origin_document",
       "tipo": "varchar",
       "required": false,
@@ -273,25 +292,6 @@
       "configuracao": {
         "html_tipo": "TEXT",
         "tipo_dado": "TEXTO",
-        "aceita_neg": "N",
-        "obrigatorio": false,
-        "formato_data": "NADA",
-        "texto_transforma": "NADA",
-        "read_only": false,
-        "chave_primaria": false
-      }
-    },
-    {
-      "nome": "t.estimated_hours",
-      "tipo": "numeric",
-      "required": false,
-      "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
-      },
-      "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "VALOR",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",

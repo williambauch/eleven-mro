@@ -14,7 +14,7 @@ SELECT
     
     -- 3. REQUISITOS DE EXECUÇÃO
     t.skill_code AS skill,        
-    t.budgeted_labor_hours AS estimated_hours,   
+    t.estimated_hours AS estimated_hours,   
     t.zone_area AS area_zone,               
     
     -- 4. TEXTOS DESCRITIVOS

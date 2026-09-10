@@ -3,7 +3,7 @@
   "tipo": "Form",
   "nome_tabela": "\"public\".mro_projects",
   "login": "admin",
-  "data_alteracao": "2026-08-27 12:06",
+  "data_alteracao": "2026-09-08 08:55",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "public.mro_projects"
@@ -44,7 +44,11 @@
       },
       "configuracao": {
         "html_tipo": "TEXT",
-        "tipo_dado": "VALOR",
+        "tipo_dado": "NUMEROEDT",
+        "html_largura": "10",
+        "tamanho_max": "10",
+        "val_minimo": "0",
+        "val_maximo": "0",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",
@@ -317,12 +321,31 @@
       "tipo": "varchar",
       "required": false,
       "pk": false,
-      "ajuda": {
-        "tipo": "Tippy"
+      "opcoes": {
+        "tipo": "select",
+        "origem": "manual",
+        "multipla": false,
+        "opcoes": [
+          {
+            "label": "PLANNING",
+            "valor": "PLANNING",
+            "padrao": false
+          },
+          {
+            "label": "EXECUTION",
+            "valor": "EXECUTION",
+            "padrao": false
+          },
+          {
+            "label": "COMPLETED",
+            "valor": "COMPLETED",
+            "padrao": false
+          }
+        ]
       },
       "configuracao": {
-        "html_tipo": "TEXT",
-        "tipo_dado": "TEXTO",
+        "html_tipo": "SELECT",
+        "tipo_dado": "SELECT",
         "aceita_neg": "N",
         "obrigatorio": false,
         "formato_data": "NADA",

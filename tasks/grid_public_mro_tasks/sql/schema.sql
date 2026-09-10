@@ -78,4 +78,4 @@ SELECT
               OR m.is_blocking_task IS NULL
           )
     ) AS tem_provedoria
-FROM public.mro_tasks;
+FROM public.mro_tasks

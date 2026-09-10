@@ -3,6 +3,7 @@
   "tipo": "Blank",
   "nome_tabela": "pdf_jic_print",
   "login": "admin",
+  "data_alteracao": "2026-09-08 14:29",
   "nomeconexao": "conn_mro",
   "variaveis_globais": [
     "task_id"

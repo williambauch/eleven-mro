@@ -4,7 +4,7 @@
   "nome_tabela": "grid_mro_timesheet_consolidado",
   "descricao": "Consulta de Apontamentos(consolidado filtros obrigatórios)",
   "login": "william",
-  "data_alteracao": "2026-07-30 13:42",
+  "data_alteracao": "2026-09-08 14:24",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "public.mro_employees",

@@ -234,6 +234,7 @@ if (empty({is_nrc}) && {status_code} == 'PENDING_PROG') {
 }
 
 
+
 // Se estiver vazio abre para edição para resolver problema de tasks importadas
 if(empty({instruction_text})){
 	sc_field_readonly({instruction_text}, 'off');

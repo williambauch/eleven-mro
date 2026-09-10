@@ -2,10 +2,12 @@
   "nome": "blank_audit_barcode",
   "tipo": "Blank",
   "nome_tabela": "blank_audit_barcode",
-  "descricao": "Auditoria da lib barcodeJIC (MRO-133): roundtrip task_id -> barcode -> decode -> task_id para os 4 formatos (R, N, NN, NNN)",
   "login": "william",
-  "data_alteracao": "2026-09-03 12:00",
+  "data_alteracao": "2026-09-03 11:16",
   "nomeconexao": "conn_mro",
+  "bibliotecas": [
+    "barcodeJIC.php"
+  ],
   "variaveis_globais": [
     "usr_login"
   ],

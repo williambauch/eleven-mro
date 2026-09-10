@@ -4,6 +4,7 @@
   "nome_tabela": "public.sec_groups",
   "descricao": "SECURITY MODULE :: Show Groups",
   "login": "admin",
+  "data_alteracao": "2026-09-03 14:30",
   "nomeconexao": "conn_mro",
   "tabelas": [
     "public.sec_groups"

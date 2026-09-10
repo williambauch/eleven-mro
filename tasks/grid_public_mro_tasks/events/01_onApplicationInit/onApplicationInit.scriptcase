@@ -14,5 +14,3 @@
 // sec_users.task_list_layout do usuario (ou lista padrao).
 // ============================================================================
 mCarregarLayoutColunas('init');
-
-
