@@ -229,9 +229,26 @@
         <p class="doc-subtitle">Cronômetro do Mecânico (<code>form_public_mro_task_assignments</code>) &rarr; Modal de Pausa (<code>control_pause_task</code>)</p>
         <div class="doc-meta">
             <span><b>Documento:</b> MRO-130</span>
-            <span><b>Versão:</b> Fase 01 (implementado) + Fase 02 (proposta Leonel)</span>
-            <span><b>Status:</b> Proposta em validação</span>
-            <span><b>Data:</b> 04/09/2026</span>
+            <span><b>Versão:</b> Fase 01 (implementado) + Fase 02 (propostas e decisões)</span>
+            <span><b>Status:</b> Decisões do Leonel/DIGEX (08/09) aplicadas — #1 a #10 (exceto #5).
+                Pendentes: item 5 ("confirmar fluxo") e 13.4 (ferramentas que ficam na aeronave)</span>
+            <span><b>Data:</b> 04/09/2026 &nbsp;•&nbsp; <b>Atualizado:</b> 10/09/2026</span>
+        </div>
+    </div>
+
+    <div class="prop-box" style="margin-top:14px;background:#eef9ef;border-color:#2e7d32;">
+        <div class="prop-head" style="color:#1e6b2e;"><span class="tag-new" style="background:#2e7d32;">Decisões 08/09</span> &nbsp;Retorno do Leonel (DIGEX) — incorporado a este documento</div>
+        Este documento foi atualizado com as <b>decisões do Leonel (DIGEX) de 08/09/2026</b> sobre as
+        dúvidas do fluxo de clock-out.
+        <ul style="margin:6px 0 0 0;">
+            <li><b><a href="#secao105">Seção 10.5</a> — índice das 10 decisões</b> (o que foi decidido e onde
+                está detalhado);</li>
+            <li><b><a href="#secao14">Seção 14 — checklist</a></b> com as <b>citações do cliente</b> e o
+                status de cada decisão.</li>
+        </ul>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #bfe3c3;font-size:13px;">
+            <b>Pendências em aberto:</b> <b>item 5</b> (confirmar o fluxo de retomada após impedimento) e o
+            ponto <b>13.4</b> (ferramentas que ficam na aeronave).
         </div>
     </div>
 
@@ -239,9 +256,8 @@
         <div class="prop-head"><span class="tag-alt">Alteração (Fase 02)</span> &nbsp;Como ler este documento</div>
         Conteúdo <b>sem destaque</b> = comportamento <b>atual (implementado)</b> — Fase 01.
         Conteúdo com caixa rosa tracejada / selo <span class="tag-alt">Alteração</span> ou
-        <span class="tag-new">Novo</span> = <b>mudança proposta</b> (Fase 02 — solicitações do
-        Leonel/DIGEX) — <b>não implementada</b>, em validação. O detalhamento completo está na
-        <b>seção 10</b>.
+        <span class="tag-new">Novo</span> = <b>mudança proposta/decidida</b> (Fase 02 — solicitações do
+        Leonel/DIGEX). O detalhamento completo está na <b>seção 10</b>.
     </div>
 
     <!-- ==================== DISCLAIMER DE TERMINOLOGIA ==================== -->
@@ -354,6 +370,13 @@ flowchart LR
         <li><b>Cronômetro</b> (HH:MM:SS) com o tempo acumulado daquele assignment;</li>
         <li><b>HH planejado × realizado</b> (<code>planned_qty_hours</code> × tempo apontado), com
             indicador de cor (OK / atenção / estourado);</li>
+        <li><span class="tag-new">Novo</span> <b>Tempo total da SKILL</b> — soma do tempo de
+            <b>todos os mecânicos da mesma skill</b> (o "bolo" compartilhado), com <b>alerta de estouro do
+            tempo da skill</b>. É a base da <b>análise comparativa</b> <b>planejado (JIC)</b> ×
+            <b>apontado</b> (decisão #2);</li>
+        <li><span class="tag-new">Novo</span> <b>Tempo total da TASK</b> — soma de todos os apontamentos da
+            tarefa (informação que a DIGEX quer acompanhar). <b>Não há teto</b> — os apontamentos são
+            somados no final;</li>
         <li><b>Status</b> do assignment e botões de ação.</li>
     </ul>
 
@@ -375,8 +398,9 @@ flowchart LR
             <td><b>Abrir Não Rotina</b> <i class="fa-solid fa-circle-plus" style="color:#0d6efd;"></i><br/><span style="font-size:11.5px;color:#0d6efd;">botão azul</span></td>
             <td><b>Comportamento atual (implementado — Fase 01).</b> Usado quando o mecânico encontra um
                 <b>achado</b> para registrar a Não Rotina. <b>Detalhamento na <a href="#secao4">seção 4</a></b>.
-                <br><b>Em discussão:</b> ver <a href="#secao12">seção 12</a> (impeditivo na abertura da NR) —
-                o comportamento pode mudar conforme a decisão.</td>
+                <br><b>Decidido (08/09 — decisão #8):</b> a NR será <b>"NÃO impeditiva" (Opção A)</b> — a
+                abertura ocorre <b>em paralelo</b>, sem pausar/bloquear o apontamento. Ver
+                <a href="#secao12">seção 12</a>.</td>
         </tr>
         <tr>
             <td><b>Visualizar Tarefa</b> <i class="far fa-eye"></i><br/><span style="font-size:11.5px;color:#4a5568;">botão cinza (Tarefa)</span></td>
@@ -389,8 +413,10 @@ flowchart LR
         <tr>
             <td><b>Custódia</b> <i class="fa-solid fa-toolbox"></i><br/><span style="font-size:11.5px;color:#4a5568;">botão cinza (Custódia)</span></td>
             <td><b>Comportamento atual (implementado — Fase 01).</b> A regra de <b>devolução de
-                ferramentas no clock-out</b> será discutida na <b><a href="#secao13">seção 13</a></b>
-                (abaixo). Exibe as ferramentas em custódia (<code>ACTIVE</code> em <code>mro_tool_transactions</code>) do crachá do mecânico, mostrando o código e o projeto da task. A lista é dividida em:
+                ferramentas no clock-out</b> foi <b>decidida em 08/09</b> (decisão #9 — ver
+                <b><a href="#secao13">seção 13</a></b>): <b>motivos 1 a 5 apenas alertam</b> (sem bloquear) e
+                o <b>motivo 6 (Conclusão) mantém a devolução obrigatória</b>.
+                Exibe as ferramentas em custódia (<code>ACTIVE</code> em <code>mro_tool_transactions</code>) do crachá do mecânico, mostrando o código e o projeto da task. A lista é dividida em:
                 <ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">
                     <li><b>Suas ferramentas nesta task</b> — as retiradas pelo mecânico logado na task atual;</li>
                     <li><b>Ferramentas de outros mecânicos</b> — exibidas <b>somente se o mecânico for o último ativo</b> da task, pois são elas que <b>travam a conclusão</b>: a task só vai para Inspeção após a devolução de todas;</li>
@@ -487,66 +513,78 @@ flowchart LR
     </div>
 
     <!-- ==================== 4. ABRIR NÃO ROTINA (NRC) ==================== -->
-    <h2 class="section" id="secao4">4. Abrir Não Rotina (NRC) — <code>blank_abertura_nrc</code></h2>
+    <h2 class="section" id="secao4">4. Abrir Não Rotina (NRC) — <code>blank_abertura_nrc</code> — <span style="color:#1e6b2e;">DECIDIDO</span></h2>
+
+    <div class="prop-box" style="background:#eef9ef;border-color:#2e7d32;">
+        <div class="prop-head" style="color:#1e6b2e;"><span class="tag-new" style="background:#2e7d32;">Decisão #8 — Leonel/DIGEX (08/09)</span> &nbsp;NR "NÃO impeditiva" (Opção A)</div>
+        A abertura da NR passa a ocorrer <b>em paralelo</b> à atividade em execução: o mecânico
+        <b>não pausa, não bloqueia e não altera nada</b> no seu apontamento. O conceito de
+        <b>"NR impeditiva" deixa de existir</b>. Detalhes da decisão na
+        <b><a href="#secao12">seção 12</a></b>.
+    </div>
+
     <p>
         Além do clock-in/clock-out, o cronômetro tem um botão de ação importante para o dia a dia do
         mecânico: <b>Abrir Não Rotina</b> <i class="fa-solid fa-circle-plus" style="color:#0d6efd;"></i>
         (botão <span style="color:#0d6efd;font-weight:bold;">azul</span>). Quando o mecânico encontra
         uma <b>discrepância / achado</b> durante a execução de uma rotina (ex.: trinca, desgaste ou
         condição não prevista no serviço), ele usa esse botão para <b>abrir uma Não Rotina (NRC)</b> —
-        sem sair do fluxo e <b>sem digitar nenhum dado</b> (MRO-122).
+        <b>sem sair do fluxo de trabalho</b>. A NRC nasce em <b>rascunho</b> e, <b>no modelo decidido
+        (decisão #8)</b>, é registrada em uma <b>tela simplificada</b> e depois <b>enviada manualmente</b>
+        para <b>Engenharia</b> ou <b>Programação</b>.
     </p>
-    <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
-        <b>Hint do botão (na tela):</b> "Ao abrir a Não Rotina, seu apontamento (se houver) será
-        pausado, essa atribuição ficará bloqueada e a tarefa de origem será marcada (aguardando
-        avaliação). A NRC será criada em rascunho para depois ser enviada manualmente para Engenharia
-        ou Programação. Você só retoma após a liberação."
-    </div>
 
-    <h3 class="sub">4.1 O que acontece ao clicar (execução da <code>blank_abertura_nrc</code>)</h3>
-    <p>O botão é uma <b>ligação</b> (configurada na IDE) para a aplicação
-        <code>blank_abertura_nrc</code>. Ela executa, em uma única transação:</p>
+    <h3 class="sub">4.1 O que acontece ao clicar <span class="tag-new">Novo</span> <span class="badge b-green">Decisão #8</span></h3>
+    <p>O botão é uma <b>ligação</b> para a aplicação
+        <code>blank_abertura_nrc</code>. Com a <b>nova regra</b>, ela executa:</p>
     <ol>
-        <li><b>Localiza o apontamento ativo do mecânico</b> — busca a atribuição
-            (<code>ASSIGNED</code>/<code>IN_PROGRESS</code>/<code>PAUSED</code>) com timesheet
-            <code>IN_PROGRESS</code> (o "cronômetro rodando");</li>
+        <li><span class="tag-new">Novo</span> <b>Abre a tela de abertura da NR</b> — tela
+            <b>dedicada ao mecânico</b>, apenas com os campos necessários para o registro inicial do
+            achado <span class="badge b-yellow">a implementar</span>. Hoje o preenchimento cai na
+            <code>form_public_mro_tasks</code> (form <b>geral</b> de tarefa), que tem muitos campos
+            desnecessários para o mecânico;</li>
+        <li><b>Identifica a task de origem</b> — a partir da atribuição em execução, para vincular a NR
+            à rotina de onde o achado surgiu (campo <code>parent_task_id</code>);</li>
         <li><b>Gera o código da NRC</b> automaticamente pela hierarquia
             (<code>N{task_code pai}{sequencial}</code>, adicionando um "N" a cada nível e herdando os
             sequenciais do pai);</li>
         <li><b>Cria a NRC</b> (<code>INSERT</code> em <code>mro_tasks</code>) com
             <code>task_type='NRC'</code>, <code>is_nrc=true</code>, <code>nrc_status='DRAFT'</code> e
-            <code>status_code='DRAFT'</code> — ou seja, a NRC nasce em <b>rascunho</b>, vinculada ao
-            projeto e com <code>parent_task_id</code> apontando para a rotina de origem;</li>
-        <li><b>Aplica o impedimento automático</b> (rota do mecânico), tudo na mesma transação:
-            <ul style="margin:4px 0 0 0;">
-                <li><b>Pausa o timesheet ativo</b> se houver: <code>end_time = NOW()</code>,
-                    <code>status = 'PAUSED'</code>, <code>pause_reason = 'Aguardando Avaliação da NRC {código}'</code>
-                    e calcula o <code>duration_minutes</code> (o tempo até a abertura fica contabilizado);</li>
-                <li><b>Atribuição → <span class="badge b-red">BLOCKED</span></b> (assignment do mecânico
-                    na task de origem fica bloqueado);</li>
-                <li><b>Task de origem → <code>is_blocked_labor = TRUE</code></b>
-                    <i class="fa-solid fa-user-clock" style="color:#fd7e14;"></i> (flag de mão de obra /
-                    aguardando avaliação);</li>
-                <li><b>Registra evento <code>BLOCKED</code></b> em <code>mro_assignment_events</code>
-                    com a descrição "Achado impeditivo. NRC {código} gerada.";</li>
-            </ul>
-        </li>
-        <li><b>Redireciona para a NRC criada</b> — abre o <code>form_public_mro_tasks</code> da nova
-            NRC em <span class="badge b-gray">DRAFT</span>, onde ela poderá ser complementada e
-            <b>enviada manualmente</b> para <b>Engenharia</b> ou <b>Programação</b> (início da
-            aprovação).</li>
+            <code>status_code='DRAFT'</code> — a NRC nasce em <b>rascunho</b>, vinculada ao projeto e com
+            <code>parent_task_id</code> apontando para a rotina de origem;</li>
+        <li><span class="tag-new">Novo</span> <b>NÃO altera o apontamento do mecânico</b> — nenhuma das
+            ações do modelo antigo é executada: <b>não pausa o timesheet</b>, <b>não bloqueia o
+            assignment</b> e <b>não marca a task</b> com flag de bloqueio. O <b>cronômetro continua
+            rodando</b> normalmente durante todo o registro da NR;</li>
+        <li><span class="tag-new">Novo</span> <b>Ao enviar, o mecânico retorna ao trabalho</b> — depois de
+            preencher, ele <b>encaminha a NR para a Programação ou Engenharia</b> e <b>volta à atividade
+            normalmente</b>, como se nada tivesse acontecido. <b>Não existe "retomada após liberação"</b>,
+            porque a participação dele <b>nunca foi interrompida</b>.</li>
     </ol>
 
+    <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
+        <b>O que mudou em relação ao modelo anterior:</b> até a Fase 01, abrir a NR
+        <b>congelava a atribuição (assignment) do mecânico</b> — pausava o timesheet ativo
+        (<code>status='PAUSED'</code>, <code>pause_reason='Aguardando Avaliação da NRC {código}'</code>),
+        colocava o assignment em <span class="badge b-red">BLOCKED</span>, marcava a task de origem com
+        <code>is_blocked_labor = true</code> e registrava um evento <code>BLOCKED</code>
+        ("Achado impeditivo. NRC {código} gerada."). Esse comportamento foi <b>descartado</b> na
+        decisão #8 e fica documentado, para referência, na
+        <b><a href="#secao12">seção 12.1</a></b>.
+    </div>
+
     <div class="note warn">
-        <b>Importante — quando o mecânico "retoma":</b> ao abrir a NRC, a atribuição do mecânico fica
-        <span class="badge b-red">BLOCKED</span> e a task de origem com
-        <code>is_blocked_labor = TRUE</code>. <b>Não há trava automática no Clock-In</b> para esse caso
-        (o Play só é bloqueado por apontamento duplicado ou status final da atribuição) — na prática, o
-        mecânico <b>só volta a apontar após a liberação</b>: quando a NRC for avaliada/liberada
-        (Engenharia/Programação) e o retorno for comunicado, ele <b>dá Play</b> e o
-        assignment volta de <span class="badge b-red">BLOCKED</span> para
-        <span class="badge b-blue">IN_PROGRESS</span>. Ver <a href="#secao12">seção 12</a> (decisão do impeditivo) e item 5 do
-        checklist (<a href="#secao14">seção 14</a>).
+        <b>A implementar (decisão #8):</b>
+        <ul style="margin:6px 0 0 0;">
+            <li><b>Tela simplificada de abertura da NR</b> — dedicada ao mecânico, com os campos
+                essenciais do registro inicial (hoje usa o form geral
+                <code>form_public_mro_tasks</code>);</li>
+            <li><b>Remoção do impedimento automático</b> na <code>blank_abertura_nrc</code> — os passos de
+                <b>pausa do timesheet</b>, <b><span class="badge b-red">BLOCKED</span> no assignment</b> e
+                <b><code>is_blocked_labor</code> na task</b> não devem mais ser executados;</li>
+            <li><b>Reescrita do texto de ajuda (hint) do botão</b> na tela — o texto atual ainda descreve o
+                comportamento antigo (pausa + bloqueio + "só retoma após a liberação").</li>
+        </ul>
     </div>
 
     <!-- ==================== 5. O MODAL DE CLOCK-OUT ==================== -->
@@ -677,22 +715,20 @@ flowchart LR
             <td>2</td>
             <td><b>Fim de Turno / Repasse</b><br/>(com outros mecânicos ativos)<br/><span class="tag-alt">Alteração</span></td>
             <td><span class="badge b-orange">PENDING_HANDOVER</span></td>
-            <td>Inalterada — o <b>saldo de horas do mecânico que saiu</b> é <b>devolvido ao pool</b> e
-                <b>rateado entre os assignments ativos</b> restantes (fórmula do split). Detalhes na <b>seção 10</b>.</td>
+            <td>Inalterada — <b>encerra a participação</b> do mecânico; o tempo já apontado fica no
+                histórico. <b>Não há devolução nem rateio de horas</b> (o HH é da SKILL e pode estourar).
+                Detalhes na <b>seção 10</b>.</td>
             <td><span class="badge b-gray">COMPLETED</span></td>
         </tr>
         <tr class="alt-row">
             <td>2b</td>
             <td><b>Fim de Turno / Repasse</b><br/>(último mecânico ativo)<br/><span class="tag-alt">Alteração</span></td>
             <td><span class="badge b-orange">PENDING_HANDOVER</span></td>
-            <td><b>SE ainda houver saldo de horas suficiente</b> para um novo assignment m&iacute;nimo &rarr;
-                o sistema <b>cria automaticamente um novo assignment</b> com o <b>saldo restante</b>
-                (planned &minus; actual) &rarr; vis&iacute;vel em <b>"A Distribuir"</b> para o <b>supervisor</b>
-                redistribuir; a <b>task permanece em execu&ccedil;&atilde;o</b> (n&atilde;o vai para a programa&ccedil;&atilde;o).
-                <b>SE o saldo for zero/insuficiente</b> (HH j&aacute; consumido e task n&atilde;o conclu&iacute;da) &rarr;
-                n&atilde;o h&aacute; o que redistribuir: a <b>task volta para
-                <span class="badge b-orange">PENDING_PROG</span></b> (Programa&ccedil;&atilde;o) para
-                <b>aumentar o HH</b>. Detalhes na <b>se&ccedil;&atilde;o 10</b>.</td>
+            <td>O sistema <b>cria automaticamente um novo assignment</b> para o <b>supervisor distribuir</b>
+                (para outro mec&acirc;nico ou para o mesmo, no pr&oacute;ximo turno) &rarr; vis&iacute;vel em
+                <b>"A Distribuir"</b>. A <b>task permanece em execu&ccedil;&atilde;o</b>.
+                <b>N&atilde;o h&aacute; rateio nem decis&atilde;o por saldo</b> &mdash; o HH &eacute; da SKILL e pode
+                estourar. Detalhes na <b>se&ccedil;&atilde;o 10</b>.</td>
             <td><span class="badge b-gray">COMPLETED</span></td>
         </tr>
         <tr class="alt-row">
@@ -759,15 +795,9 @@ flowchart LR
         <code>actual_end</code> (se vazio) e registrado histórico <code>SUPSIG</code> (MRO-126).
     </div>
 
-    <!-- ==================== 8. REGRAS TRANSVERSAIS ==================== -->
-    <h2 class="section">8. Regras Transversais</h2>
     <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
-        <b>Índice de referência desta seção:</b>
-        <ul style="margin:6px 0 0 0;">
-            <li><b>Devolução de ferramentas no clock-out (regra atual FR-03 e propostas de mudança)</b>
-                — consolidado na <a href="#secao13">seção 13</a>;</li>
-            <li><b>Fechamento da task (Conclusão/SUPSIG)</b> — nota na <b>seção 7</b> (Efeitos Comuns).</li>
-        </ul>
+        <b>Devolução de ferramentas no clock-out</b> (regra atual FR-03 + decisão de 08/09) — assunto
+        tratado na <b><a href="#secao13">seção 13</a></b>.
     </div>
 
     <!-- ==================== 9. RESUMO EXECUTIVO ==================== -->
@@ -800,7 +830,7 @@ flowchart LR
         </tr>
     </table>
 
-    <h3 class="sub">9.2 O que está PROPOSTO (Leonel/DIGEX — Fase 02, em validação)</h3>
+    <h3 class="sub">9.2 O que muda (Leonel/DIGEX — decisões de 08/09 + itens em validação)</h3>
     <table>
         <tr>
             <th style="width:210px;">Mudança</th>
@@ -808,149 +838,137 @@ flowchart LR
         </tr>
         <tr class="alt-row">
             <td><b>2 — Fim de Turno/Repasse/Interrupção</b></td>
-            <td>Em vez de ir à Programação, o <b>saldo de horas volta</b> e o <b>supervisor redistribui</b>
-                (cria novo assignment automaticamente). Só vai à Programação <b>se não houver HH</b> para
-                redistribuir. A <b>Interrupção</b> usa este mesmo motivo (sem criar motivo novo).</td>
+            <td>Encerra a participação do mecânico e, se for o último ativo, o sistema <b>cria
+                automaticamente um novo assignment</b> (em "A Distribuir") para o supervisor distribuir.
+                <b>Não há devolução nem rateio de horas</b> &mdash; o HH é da SKILL e pode estourar. A
+                <b>Interrupção</b> usa este mesmo motivo (sem criar motivo novo).</td>
         </tr>
         <tr class="alt-row">
-            <td><b>3/4/5 — Impedimentos</b></td>
-            <td>Continuam <span class="badge b-red">BLOCKED</span> (assignment) + flag na task, e a task
-                <b>NÃO muda de status</b>. A Programação passa a <b>enxergar/ser notificada</b> para tratar
-                (visibilidade). Será criado <b>1 relatório</b> de assignments com seus status de bloqueio para a
-                Programação saber qual está bloqueado (ver seção 10.4).</td>
+            <td><b>Modelo de HH (todo o sistema)</b> <span class="tag-new">Novo</span></td>
+            <td>O HH é definido <b>por SKILL</b> e <b>compartilhado por todos os mecânicos da mesma
+                skill</b> (como um bolo: cada um come um pedaço, sem rateio). O HH <b>não tem teto e pode
+                estourar</b>: os apontamentos de todos são <b>somados por skill da task</b> e comparados
+                com o <b>HH planejado da JIC</b> — o que o cliente quer acompanhar é o
+                <b>tempo total usado na SKILL e na TASK</b>. O cronômetro mostra o tempo do mecânico e o
+                <b>tempo total da skill</b>, com <b>alerta de estouro</b>. Detalhes na <b>seção 10.2</b>.</td>
+        </tr>
+        <tr class="alt-row">
+            <td><b>3/4/5 — Impedimentos</b> <span class="tag-new" style="background:#2e7d32;">Decisão #4</span></td>
+            <td><b>APROVADO (08/09)</b> — continuam <span class="badge b-red">BLOCKED</span> (assignment) +
+                flag na task, e a task <b>NÃO muda de status</b>. A Programação passa a
+                <b>enxergar/ser notificada</b> para tratar (visibilidade). Será criado <b>1 relatório</b> de
+                assignments com seus status de bloqueio para a Programação saber qual está bloqueado
+                (ver seção 10.4). O <b>motivo do bloqueio</b> passa a ser <b>obrigatório</b>
+                (decisão #6).</td>
         </tr>
         <tr>
             <td><b>1 e 6 — Pausa Curta e Conclusão</b></td>
             <td><b>Sem mudança</b>.</td>
         </tr>
+        <tr class="alt-row">
+            <td><b>Devolução de ferramentas no clock-out</b> <span class="tag-new">Novo</span></td>
+            <td><b>Decisão #9 (08/09) — sugestão do Nicolas:</b> <b>motivos 1 a 5</b> passam a <b>apenas
+                alertar</b> o mecânico (ciência) — <b>sem bloquear</b> o encerramento da <b>ATRIBUIÇÃO</b>;
+                o <b>motivo 6 (Conclusão)</b> <b>mantém a devolução obrigatória</b>: o mecânico
+                <b>não conclui</b> com ferramenta em custódia na task, para <b>evitar ferramenta esquecida
+                na aeronave</b> (acidentes / não conformidades / má qualidade). Ver seção 13.</td>
+        </tr>
     </table>
 
     <p style="margin-top:10px;">
-        Detalhamento completo (regra de redistribuição, HH mínimo em aberto, diagrama) na
+        Detalhamento completo (novo modelo de HH por SKILL, comportamento das rotas e diagrama) na
         <b>seção 10</b>.
     </p>
 
     <!-- ==================== 10. PROPOSTA FASE 02 ==================== -->
-    <h2 class="section">10. Proposta de Mudanças — Fase 02 <span class="tag-alt">Alteração</span></h2>
+    <h2 class="section">10. Mudanças — Fase 02 <span class="tag-alt">Alteração</span></h2>
 
     <div class="prop-box">
-        <div class="prop-head"><span class="tag-alt">Fase 02</span> &nbsp;O que está sendo proposto (não implementado)</div>
-        Alterações solicitadas pelo <b>Leonel (DIGEX)</b> na reunião de mecânica de 20/08 + as
-        <b>regras de redistribuição de HH</b> definidas para atender ao pedido. Nada desta seção está
-        implementado — é o <b>comportamento desejado</b>, para validação antes do desenvolvimento.
-        Fonte dos cálculos: mesma do <code>control_split_assignment</code> (método <code>mCalculaSplit</code>).
+        <div class="prop-head"><span class="tag-alt">Fase 02</span> &nbsp;O que foi decidido (Leonel/DIGEX — 08/09/2026)</div>
+        Alterações solicitadas pelo <b>Leonel (DIGEX)</b> na reunião de mecânica de 20/08 e
+        <b>decididas em 08/09/2026</b>. A decisão principal foi <b>mudar o modelo de HH do sistema</b>:
+        o HH passa a ser <b>por SKILL</b>, <b>sem teto</b> e <b>pode estourar</b> — acabando com a
+        necessidade de <b>rateio, devolução de saldo e HH mínimo</b>. <b>Nada desta seção está
+        implementado</b> — é o <b>comportamento definido</b>, para desenvolvimento.
     </div>
 
-    <h3 class="sub">10.1 O que o Leonel pediu (resumo)</h3>
-    <table>
-        <tr>
-            <th style="width:220px;">Item atual</th>
-            <th>Solicitação</th>
-        </tr>
-        <tr class="alt-row">
-            <td><b>Fim de Turno / Repasse / Interrupção (2)</b> — hoje, se último mecânico, task vai para
-                <span class="badge b-orange">PENDING_PROG</span> (Programação)</td>
-            <td>As atribuições repassadas devem <b>voltar para o supervisor redistribuir</b>
-                (<b>NÃO</b> ir para a Programação como é hoje). A <b>Interrupção</b> (sair no meio da execução,
-                ex.: chamado urgente) <b>deve usar o mesmo motivo 2</b> — sem criar motivo novo — pois o efeito
-                é idêntico (encerra a participação e devolve as horas). O contexto é registrado na passagem de
-                serviço.</td>
-        </tr>
-        <tr class="alt-row">
-            <td><b>Impedimentos (3/4/5)</b> — hoje ficam <span class="badge b-red">BLOCKED</span> na task
-                (material / ferramenta / inspetor-eng.)</td>
-            <td>Impedimentos de <b>material</b>, <b>ferramenta/GSE</b> e <b>inspetor/engenharia</b> devem
-                <b>ir para a Programação</b>.</td>
-        </tr>
-        <tr>
-            <td><b>Pausa Curta (1)</b> e <b>Conclusão (6)</b></td>
-            <td><b>OK</b> — sem mudança.</td>
-        </tr>
-    </table>
-    <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
-        <b>Unificação (decisão de 04/09):</b> a proposta original previa um <b>novo motivo
-        "Clock-Out de Interrupção"</b> separado. Após análise, <b>unificou-se</b> com o motivo <b>2</b>:
-        o efeito (encerrar participação + devolver horas) é idêntico ao Fim de Turno/Repasse, então a
-        <b>Interrupção</b> passou a ser apenas <b>mais um caso de uso do motivo 2</b>
-        ("Fim de Turno / Repasse / Interrupção"), com o contexto registrado na passagem de serviço.
+    <h3 class="sub">10.2 Novo modelo de HH — por SKILL <span class="badge b-green">Decisões #1, #2 e #3</span></h3>
+    <div class="prop-box" style="background:#eef9ef;border-color:#2e7d32;">
+        <div class="prop-head" style="color:#1e6b2e;"><span class="tag-new" style="background:#2e7d32;">Decisão #2 — Leonel/DIGEX (08/09)</span></div>
+        "<b>Não deve ter teto.</b> O mecânico dá clock-in e clock-out e o <b>HH apontado por todos é salvo
+        e agregado por SKILL da tarefa (TASK)</b>, para <b>análise comparativa</b>: <b>planejado (JIC)</b>
+        × <b>apontado (apontamento)</b>. <b>Não há necessidade de rateio de HH por mecânico</b> — basta
+        <b>somar os apontamentos no final</b>."
     </div>
-
-    <h3 class="sub">10.2 Regra de redistribuição de HH (devolução de saldo)</h3>
     <ul>
-        <li><b>Todo mecânico que encerrar a participação/assignment deve ter as horas restantes devolvidas</b>
-            para os outros assignments — <b>somente os ativos recebem</b>.</li>
-        <li><b>Fonte do saldo (mesma do split — <code>mCalculaSplit</code>):</b>
-            <ul style="margin:4px 0 0 0;">
-                <li><b>Total alocado</b> = soma de <code>planned_qty_hours</code> dos assignments ativos da task
-                    (<code>NOT_STARTED, ASSIGNED, IN_PROGRESS, PAUSED, BLOCKED, PENDING_HANDOVER</code>);</li>
-                <li><b>Consumido</b> = soma de <code>actual_qty_hours</code> de quem trabalhou + timesheets
-                    <code>IN_PROGRESS</code> (cronômetro rodando);</li>
-                <li><b>Saldo</b> = total alocado − consumido; <b>rateio</b> = saldo &divide; qtd de ativos.</li>
-            </ul>
-        </li>
-        <li><b>Se o mecânico já usou tudo ou estourou, não há o que devolver.</b></li>
-        <li><b>Rateio progressivo:</b> conforme os mecânicos vão saindo, o saldo vai sendo rateado entre os
-            que permanecem <b>ativos</b>, até concentrar no último (ex.: A sai &rarr; rateia entre B e C;
-            B sai &rarr; tudo vai para C).</li>
-        <li><b>Terminologia:</b> quem "volta" para o supervisor redistribuir é o
-            <b>assignment (atribuição) da task</b> — a task em si permanece em execução.</li>
+        <li><b>Analogia — o "bolo":</b> o tempo é definido para a <b>skill</b> e <b>todos os mecânicos
+            daquela skill compartilham o mesmo tempo</b>. Cada um come um pedaço, <b>sem rateio</b> —
+            ninguém devolve o que não comeu; <b>o total é o que importa</b>.</li>
+        <li><b>Sem teto, sem HH mínimo e sem devolução de saldo:</b> o HH <b>não tem limite por mecânico</b>.
+            Caem o <b>HH mínimo</b> e a regra de devolver/redistribuir o saldo — a
+            <b>redistribuição não será implementada agora</b> (decisão #3).</li>
+        <li><b>Agregação por SKILL da TASK:</b> os apontamentos de <b>todos os mecânicos</b> são
+            <b>somados</b> por <b>skill da tarefa</b> e comparados com o <b>HH planejado da JIC</b>.</li>
+        <li><b>O que importa para a DIGEX:</b> acompanhar o <b>tempo total usado na SKILL</b> e o
+            <b>tempo total usado na TASK</b> — esse é o comparativo que o cliente quer enxergar.</li>
+        <li><b>O HH pode estourar:</b> se a skill trabalhar mais que o previsto, o sistema <b>apenas
+            sinaliza</b> — não bloqueia nem força replanejamento.</li>
+        <li><b>No cronômetro:</b> o mecânico vê o <b>tempo dele</b> e o <b>tempo total da skill</b>, com
+            <b>alerta de estouro do tempo da skill</b>.</li>
     </ul>
 
-    <h3 class="sub">10.3 Fim de Turno / Repasse (motivo 2) — comportamento proposto</h3>
+    <h3 class="sub">10.3 Fim de Turno / Repasse (motivo 2) — comportamento definido</h3>
     <ol>
         <li>Mecânico dá Clock-Out com motivo <b>2 (Fim de Turno / Repasse)</b>;</li>
         <li>O <b>assignment dele é encerrado</b> (<span class="badge b-orange">PENDING_HANDOVER</span>) e o
             timesheet fechado (<span class="badge b-gray">COMPLETED</span>) — o que ele trabalhou fica no
             histórico;</li>
-        <li>O <b>saldo dele</b> (planned − actual) é devolvido ao pool;</li>
-        <li><b>Se há outros assignments ativos</b> &rarr; o saldo é <b>rateado entre eles</b> (fórmula do split);</li>
-        <li><b>Se era o ÚLTIMO ativo</b>:
-            <ul style="margin:4px 0 0 0;">
-                <li><b>Se ainda h&aacute; saldo suficiente</b> para um novo assignment m&iacute;nimo &rarr; o sistema
-                    <b>cria automaticamente</b> um novo assignment com o <b>saldo restante</b> &rarr; fica vis&iacute;vel
-                    em <b>"A Distribuir"</b> para o supervisor redistribuir (para outro mec&acirc;nico ou para o mesmo,
-                    no turno seguinte). A task <b>n&atilde;o</b> vai para a Programa&ccedil;&atilde;o;</li>
-                <li><b>Se o saldo for zero/insuficiente</b> (HH todo consumido e a task ainda n&atilde;o conclu&iacute;da)
-                    &rarr; n&atilde;o h&aacute; HH a redistribuir: a <b>task volta para
-                    <span class="badge b-orange">PENDING_PROG</span></b> (Programa&ccedil;&atilde;o), que precisa
-                    <b>aumentar o HH</b> da task (replanejar).</li>
-            </ul>
-        </li>
-        <li>Amanhã, se o mesmo mecânico voltar, ele <b>pega um novo assignment</b> (novo registro, novo clock-in).</li>
+        <li><b>Não há devolução nem rateio de horas</b> — o tempo já apontado simplesmente permanece no
+            total da skill/task;</li>
+        <li><b>Se há outros assignments ativos</b> &rarr; o serviço segue com eles; nada é recalculado;</li>
+        <li><b>Se era o ÚLTIMO ativo</b> &rarr; o sistema <b>cria automaticamente um novo assignment</b>
+            (novo registro) para o <b>supervisor distribuir</b> — para outro mecânico ou para o mesmo, no
+            próximo turno &rarr; fica visível em <b>"A Distribuir"</b>. A <b>task permanece em execução</b>
+            (não vai para a Programação).</li>
+        <li>Amanhã, se o mesmo mecânico voltar, ele <b>pega o assignment</b> que o supervisor distribuiu
+            (novo registro, novo clock-in).</li>
     </ol>
 
-    <div class="note warn" style="border-left-color:#e91e63;">
-        <b><span class="tag-alt">Decisão em aberto</span> &nbsp;Definir o HH MÍNIMO para criar um novo assignment:</b>
-        a decisão entre <b>"criar novo assignment"</b> e <b>"voltar para
-        <span class="badge b-orange">PENDING_PROG</span>"</b> depende de um limiar que <b>ainda n&atilde;o foi
-        definido</b>. Pergunta: qual o <b>menor saldo de horas</b> que ainda justifica criar um novo assignment
-        para o supervisor redistribuir (ex.: 0,1h? 0,5h? 1h?)? Abaixo desse valor, n&atilde;o faz sentido criar
-        atribui&ccedil;&atilde;o e a task volta para a Programa&ccedil;&atilde;o. <b>Esse valor precisa ser definido
-        com o Leonel/Danilo</b> (ver item 10.6).
-    </div>
+
 
     <div class="prop-box">
         <div class="prop-head"><span class="tag-alt">Exemplo</span> &nbsp;Ciclo diário até concluir</div>
-        O mecânico <b>C</b> ficou com <b>13h</b> (rateio até sobrar só ele). Ele trabalha <b>6h</b> e não
-        consegue terminar: usa <b>Fim de Turno / Repasse (último ativo)</b> &rarr;
+        O mecânico <b>C</b> trabalha <b>6h</b> e não consegue terminar: usa
+        <b>Fim de Turno / Repasse (último ativo)</b> &rarr;
         <ul style="margin:6px 0 0 0;">
             <li>Assignment do C &rarr; <span class="badge b-orange">PENDING_HANDOVER</span> (6h ficam no histórico dele);</li>
-            <li>Saldo devolvido = 13h − 6h = <b>7h</b> (suficiente &rarr; cria novo assignment);</li>
-            <li>Sistema <b>cria automaticamente um novo assignment</b> com as <b>7h</b> &rarr; "A Distribuir";</li>
-            <li>Supervisor redistribui (p/ o C amanhã ou outro). O ciclo se repete até alguém usar o
+            <li>O sistema <b>cria automaticamente um novo assignment</b> &rarr; "A Distribuir";</li>
+            <li>Supervisor distribui (para o C amanhã ou outro). O ciclo se repete até alguém usar o
                 <b>motivo 6 (Conclusão)</b> &rarr; <span class="badge b-purple">SUPSIG</span> (fim da task).</li>
         </ul>
-        <b>Contra-exemplo (saldo insuficiente):</b> se o C tivesse trabalhado <b>12,8h</b> e o saldo restante
-        fosse <b>0,2h</b> (abaixo do mínimo), o sistema <b>não criaria</b> novo assignment — a task voltaria para
-        <span class="badge b-orange">PENDING_PROG</span> (Programação) para o HH ser revisado.
-        <b>Nota:</b> o valor do <b>mínimo</b> (o que separa "cria novo" de "volta p/ PENDING_PROG") ainda
-        <b>precisa ser definido</b> — está em aberto (ver 10.5).
+        <b>Nota:</b> <b>não há mais rateio nem decisão por saldo</b> — o HH da skill pode ser ultrapassado
+        e o sistema apenas <b>sinaliza o estouro</b> no cronômetro.
         <b>Nota:</b> cada dia de trabalho gera um assignment novo no histórico da task (1 por turno) —
-        comportamento esperado no modelo de redistribuição entre turnos.
+        comportamento esperado no modelo de execução por turnos.
     </div>
 
 
     <h3 class="sub">10.4 Impedimentos (3/4/5) — SINALIZAÇÃO à Programação</h3>
+
+    <div class="note green">
+        <b>Decisão #4 (Leonel/DIGEX — 08/09/2026): APROVADO.</b><br>
+        "Seguir conforme está no <b>item 10.4</b>" — ou seja: a task <b>NÃO muda de status</b> (permanece
+        onde está); fica <b>apenas a sinalização</b> (assignment <span class="badge b-red">BLOCKED</span> +
+        flag na task) para a <b>Programação tratar</b>.
+    </div>
+
+    <div class="note green">
+        <b>Decisão #6 (Leonel/DIGEX — 08/09/2026): APROVADO.</b><br>
+        "OK, ser <b>obrigatório o mecânico justificar/comentar o motivo</b>" — o campo
+        <b>"Motivo do bloqueio"</b> passa a ser <b>obrigatório</b> nos motivos <b>3/4/5</b> (não é mais
+        opcional): sem a justificativa, o clock-out do impedimento <b>não é confirmado</b>.
+    </div>
+
     <ul>
         <li><b>Comportamento atual mantido na task:</b> a task <b>permanece onde está</b> (ex.:
             <span class="badge b-blue">IN_PROGRESS</span>) — o impedimento <b>não muda o status da task</b>.
@@ -964,11 +982,14 @@ flowchart LR
             mas o status da task <b>não muda</b>. No caso de <b>material</b>, a Programação é quem resolve
             (removendo ou alterando o material) e <b>só então decide se envia ou não à Provedoria</b> — o
             impedimento SINALIZA <b>sempre para a Programação</b>.</li>
-        <li><span class="tag-new">Novo</span> <b>Campo "Motivo do bloqueio" no assignment:</b> quando o mecânico
-            usar os motivos <b>3/4/5 (Impedimentos)</b>, abrir um campo <b>opcional</b> para ele digitar o
-            detalhe do que está travando — o <b>material</b>, a <b>ferramenta/GSE</b> ou a <b>mão de obra/
+        <li><span class="tag-new">Novo</span> <b>Campo "Motivo do bloqueio" no assignment</b>
+            <span class="tag-new" style="background:#2e7d32;">Decisão #6</span>: quando o mecânico
+            usar os motivos <b>3/4/5 (Impedimentos)</b>, abrir um campo para ele <b>justificar/comentar o
+            motivo</b> do bloqueio — o <b>material</b>, a <b>ferramenta/GSE</b> ou a <b>mão de obra/
             inspetor-engenharia</b> que deu problema (ex.: "falta parafuso PN X", "trinca no painel", etc.).
-            Fica gravado no <b>assignment</b> e aparece no <b>Relatório para a Programação</b> (abaixo).</li>
+            <b>O preenchimento é obrigatório</b> (decisão #6): o mecânico precisa justificar/comentar o
+            motivo. Texto <b>livre</b>, digitado na <b>tela do clock-out</b>. Fica gravado no
+            <b>assignment</b> e aparece no <b>Relatório para a Programação</b> (abaixo).</li>
         <li><span class="tag-new">Novo</span> <b>Relatório para a Programação:</b>
             criar <b>1 relatório</b> de consulta na task que mostre os <b>assignments e seus status de bloqueio</b>,
             para o programador saber <b>qual assignment está bloqueado</b> e o que precisa ser resolvido:
@@ -1007,17 +1028,86 @@ flowchart LR
         <span class="badge b-blue">IN_PROGRESS</span> automaticamente.
     </div>
 
-    <h3 class="sub">10.5 Pontos em aberto (a validar com Leonel/Danilo)</h3>
-    <ol>
-        <li><b>Teto por mecânico:</b> hoje não existe HH máximo por mecânico/turno. Sem teto, o rateio
-            progressivo pode concentrar todo o saldo num único mecânico (ex.: 13h). Criar teto configurável,
-            usar valor fixo (ex.: 8h) ou ratear tudo confiando no alerta de estouro já existente?</li>
-        <li class="alt-row"><b><span class="tag-alt">DEFINIR</span> HH mínimo para criar novo assignment:</b> na
-            decisão da rota 2b (criar novo assignment × voltar para
-            <span class="badge b-orange">PENDING_PROG</span>) precisamos definir o <b>menor saldo de horas</b> que
-            ainda justifica criar um novo assignment (ex.: 0,1h? 0,5h? 1h?). <b>Sem esse valor definido, o sistema
-            não sabe quando criar ou quando devolver à Programação.</b> Sugestão: alinhar com Leonel/Danilo.</li>
-    </ol>
+    <div class="note warn">
+        <b><i class="fa-solid fa-hourglass-half"></i> PENDENTE DE DECISÃO — item 5 do checklist:</b>
+        o fluxo acima <b>ainda não foi aprovado</b>. Na devolutiva de <b>08/09/2026</b>, o
+        <b>Leonel/DIGEX</b> registrou apenas <b>"CONFIRMAR FLUXO"</b> — ou seja, pediu para
+        <b>confirmar o fluxo</b> de retomada antes de aprovar. <b>Aguardando a decisão do cliente.</b>
+    </div>
+
+    <h3 class="sub" id="secao105">10.5 Índice das decisões (Leonel/DIGEX — 08/09/2026)</h3>
+    <p>
+        Consulta rápida. Cada decisão está <b>detalhada</b> na seção indicada e <b>consolidada com a
+        citação literal do cliente</b> no <b><a href="#secao14">checklist — seção 14</a></b>.
+    </p>
+    <table>
+        <tr>
+            <th style="width:34px;">#</th>
+            <th>Decisão tomada</th>
+            <th style="width:110px;">Detalhe</th>
+        </tr>
+        <tr>
+            <td>1</td>
+            <td><b>HH mínimo para criar novo assignment:</b> eliminado — o sistema <b>sempre</b> cria o
+                novo assignment quando o último mecânico encerra.</td>
+            <td>10.2 / 10.3</td>
+        </tr>
+        <tr>
+            <td>2</td>
+            <td><b>Teto de HH / rateio:</b> <b>sem teto</b> e <b>sem rateio por mecânico</b> — os
+                apontamentos são <b>agregados por SKILL da task</b> e comparados com o
+                <b>HH planejado da JIC</b>.</td>
+            <td>10.2</td>
+        </tr>
+        <tr>
+            <td>3</td>
+            <td><b>Regra de redistribuição de saldo:</b> não há necessidade de ter essa regra agora —
+                <b>não será implementada</b>.</td>
+            <td>10.2</td>
+        </tr>
+        <tr>
+            <td>4</td>
+            <td><b>Impedimentos 3/4/5:</b> seguir conforme o item 10.4 — a task <b>não muda de status</b>;
+                fica apenas a sinalização à Programação.</td>
+            <td>10.4</td>
+        </tr>
+        <tr>
+            <td>5</td>
+            <td><b>Retomada após impedimento:</b> <b>PENDENTE</b> — o cliente pediu para
+                <b>confirmar o fluxo</b> antes de aprovar.</td>
+            <td>10.4</td>
+        </tr>
+        <tr>
+            <td>6</td>
+            <td><b>Campo "Motivo do bloqueio":</b> torna-se <b>obrigatório</b> o mecânico
+                justificar/comentar o motivo (motivos 3/4/5).</td>
+            <td>10.4</td>
+        </tr>
+        <tr>
+            <td>7</td>
+            <td><b>Relatório para a Programação:</b> aprovado — <b>1 relatório</b> com os assignments e
+                seus status de bloqueio.</td>
+            <td>10.4</td>
+        </tr>
+        <tr>
+            <td>8</td>
+            <td><b>"Impeditivo" na NR/NRC:</b> <b>Opção A</b> — toda NR é <b>"NÃO impeditiva"</b>
+                (abertura em paralelo, sem pausar o apontamento).</td>
+            <td>12</td>
+        </tr>
+        <tr>
+            <td>9</td>
+            <td><b>Devolução de ferramentas:</b> sugestão do Nicolas — motivos <b>1 a 5 apenas alertam</b>;
+                <b>motivo 6 mantém a devolução obrigatória</b>.</td>
+            <td>13</td>
+        </tr>
+        <tr>
+            <td>10</td>
+            <td><b>Split (Dividir):</b> simplificar — passa a <b>apenas alocar mecânicos</b>; o supervisor
+                distribui por <b>JIC</b> e os apontamentos são somados para comparar com o HH planejado.</td>
+            <td>11</td>
+        </tr>
+    </table>
 
     <h3 class="sub" id="secao106">10.6 Diagrama consolidado — fluxo final (proposta Fase 02)</h3>
     <div class="diagram-wrap" style="background:#fdf2f8;border-color:#e91e63;">
@@ -1026,14 +1116,8 @@ flowchart TD
     M{"Qual o MOTIVO<br/>do clock-out?"}
     M -- "1" --> R1["PAUSA CURTA<br/>Assignment → PAUSED<br/>Timesheet → PAUSED<br/>Task inalterada"]
     M -- "2" --> CHK{"Último mecânico<br/>ativo na task?"}
-    CHK -- "Não (há outros)" --> R2["Encerra o assignment<br/>PENDING_HANDOVER + TS COMPLETED<br/>Saldo devolvido e rateado<br/>entre os assignments ativos"]
-    CHK -- "Sim (é o último)" --> SAL{"Saldo do assignment<br/>(planned - actual) &gt; 0?"}
-    SAL -- "Não (usou tudo/estourou)" --> PROG["Sem HH a devolver<br/>Task → PENDING_PROG<br/>(Programação revisa o HH)"]
-    SAL -- "Sim" --> DEV["Devolve o saldo ao pool<br/>(fórmula do split)"]
-    DEV --> SALDO_MIN{"Saldo suficiente p/<br/>novo assignment mínimo?"}
-    SALDO_MIN -- "Não (HH esgotado<br/>e task não concluída)" --> PROG2["Task volta p/ PENDING_PROG<br/>(Programação aumenta o HH)"]
-    SALDO_MIN -- "Sim" --> NOVO["CRIA AUTOMATICAMENTE novo assignment<br/>com o saldo restante → 'A Distribuir'<br/>(supervisor redistribui)"]
-    NOVO --> SUP["Supervisor atribui a outro mecânico<br/>(ou ao mesmo, no próximo turno)"]
+    CHK -- "Não (há outros)" --> R2["Encerra o assignment<br/>PENDING_HANDOVER + TS COMPLETED<br/>Sem devolução/rateio de horas"]
+    CHK -- "Sim (é o último)" --> R2B["Encerra o assignment<br/>PENDING_HANDOVER + TS COMPLETED<br/>CRIA NOVO assignment → 'A Distribuir'<br/>(supervisor distribui)"]
     M -- "3" --> R3["IMPED. MATERIAL<br/>Assignment → BLOCKED<br/>is_blocked_material = TRUE<br/>Task NÃO muda de status<br/>Programação vê (relatório)"]
     M -- "4" --> R4["IMPED. FERRAMENTA/GSE<br/>Assignment → BLOCKED<br/>is_blocked_tool = TRUE<br/>Task NÃO muda de status<br/>Programação vê (relatório)"]
     M -- "5" --> R5["IMPED. INSPETOR/ENG.<br/>Assignment → BLOCKED<br/>is_blocked_labor = TRUE<br/>Task NÃO muda de status<br/>Programação vê (relatório)"]
@@ -1041,11 +1125,7 @@ flowchart TD
     style M fill:#fff8e1,stroke:#f9a825
     style R1 fill:#fff8e1,stroke:#f9a825
     style R2 fill:#fff3e0,stroke:#e65100
-    style SAL fill:#fff8e1,stroke:#f9a825
-    style SALDO_MIN fill:#fff8e1,stroke:#f9a825
-    style NOVO fill:#fdf2f8,stroke:#e91e63,stroke-width:2px,stroke-dasharray:5 3
-    style PROG fill:#fff3e0,stroke:#e65100
-    style PROG2 fill:#fff3e0,stroke:#e65100
+    style R2B fill:#eef9ef,stroke:#2e7d32,stroke-width:2px
     style R3 fill:#fce4ec,stroke:#c62828
     style R4 fill:#fce4ec,stroke:#c62828
     style R5 fill:#fce4ec,stroke:#c62828
@@ -1061,57 +1141,38 @@ flowchart TD
     </div>
 
     <!-- ==================== 11. SPLIT (COMO IMPLEMENTADO) ==================== -->
-    <h2 class="section">11. Split de Atribuição — como funciona hoje (para validação)</h2>
+    <h2 class="section">11. Split de Atribuição — como funciona hoje (atualizado em 10/09)</h2>
 
-    <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
-        <b>Para quem vai ler:</b> esta seção explica, em linguagem simples, a função <b>"Dividir"</b>
-        (Split) que o supervisor usa para <b>colocar mais um mecânico numa atribuição</b> e repartir as horas
-        entre eles. O objetivo é vocês <b>confirmarem se é isso mesmo que o sistema faz hoje</b> — ou
-        apontarem o que precisa mudar.
+    <div class="prop-box" style="background:#eef9ef;border-color:#2e7d32;">
+        <div class="prop-head" style="color:#1e6b2e;"><span class="tag-new" style="background:#2e7d32;">Decisão #10 — Leonel/DIGEX (08/09)</span> &nbsp;O Split não mexe mais em horas — simplificar</div>
+        "<b>O ideal seria simplificar</b>, deixar o supervisor <b>distribuir os mecânicos por JIC</b>, mas
+        <b>não ter uma trava de HH por mecânico</b>, deixar <b>livre para eles apontarem</b> e
+        <b>somar os apontamentos e comparar com o HH planejado da JIC</b>."
+        <div style="margin-top:8px;padding:8px 12px;background:#fffdf5;border-left:4px solid #e0a800;border-radius:4px;">
+            <b>Justificativa do cliente:</b> "Pode <b>atrapalhar o fluxo de distribuição de trabalho</b>.
+            <b>Simplificar</b>. Como ainda vamos manter o <b>fluxo de trabalho atual (papel etc)</b>, esse
+            split pode <b>atrapalhar a agilidade das áreas</b>."
+        </div>
     </div>
+
+    <div class="prop-box">
+        <div class="prop-head"><span class="tag-alt">Contexto</span> &nbsp;Como era antes desta decisão</div>
+        O Split fazia parte do controle de <b>rateio de HH</b>: repartia as horas entre os mecânicos da
+        atribuição. Com o novo <b>modelo de HH por SKILL</b> (seção 10.2), o <b>"Dividir" deixou de
+        repartir horas</b> — agora ele <b>apenas cria mais um assignment</b> na atribuição, ou seja,
+        define <b>"quem trabalha"</b>. As horas não são mais calculadas, divididas nem devolvidas por ele.
+    </div>
+
+
 
     <h3 class="sub">11.1 O que é o "Dividir" (Split)?</h3>
     <p>
-        Imagine que uma atribuição foi planejada para <b>1 mecânico</b> com certa quantidade de horas, mas na
-        prática <b>será melhor ter 2 mecânicos</b> trabalhando nela. O supervisor usa o botão
-        <b>"Dividir"</b> para: <b>adicionar um novo mecânico</b> àquela atribuição e <b>repartir as horas</b>
-        entre quem já estava e o recém-chegado.
-    </p>
-    <p>
-        Antes, o sistema simplesmente <b>cortava as horas ao meio</b> (ex.: 10h virava 5h + 5h). Depois de
-        um ajuste recente, ele passou a <b>recalcular de forma justa</b>: junta tudo que ainda resta de
-        horas e divide igualmente entre todos os mecânicos envolvidos (os que já estavam + o novo).
+        Imagine que uma atribuição está com <b>1 mecânico</b>, mas na prática <b>será melhor ter 2</b>
+        trabalhando nela. O supervisor usa o botão <b>"Dividir"</b> para <b>adicionar um novo mecânico</b>
+        àquela atribuição.
     </p>
 
-    <h3 class="sub">11.2 Quando o sistema NÃO deixa dividir</h3>
-    <ul>
-        <li><b>Se alguém está com o cronômetro rodando</b> na task (apontamento aberto): o sistema
-            bloqueia e avisa o supervisor a <b>fechar/pausar o apontamento primeiro</b>, para não misturar
-            a conta de horas no meio do trabalho;</li>
-        <li><b>Se não sobrou hora para dividir</b> (todo o tempo reservado já foi consumido): o sistema
-            avisa que a atribuição <b>está sem saldo de horas</b> e não deixa dividir.</li>
-    </ul>
-
-    <div class="note warn">
-        <b>Por que todos os cronômetros precisam estar parados para dividir?</b>
-        Porque a divisão é feita em cima do <b>quanto já foi consumido</b> (tempo trabalhado) para saber o
-        <b>saldo</b> (quanto ainda falta) e repartir. Se alguém estiver com o cronômetro <b>rodando</b>, o
-        consumo está <b>crescendo a cada segundo</b> e ainda não foi "fechado" — ou seja, o valor usado na
-        conta <b>muda o tempo todo</b> e a divisão já nasceria errada.
-        <ul style="margin:6px 0 0 0;">
-            <li><b>Exemplo:</b> João já trabalhou 4h e está com o relógio rodando. Se o sistema dividisse
-                agora, usaria "4h consumidas" — mas em 1 minuto serão 4h01, em 1 hora 5h. Quando o João
-                pausar, o consumo real será <b>maior</b> do que o considerado na divisão, e o total da task
-                <b>estoura</b> (o rateio fica injusto);</li>
-            <li><b>Analogia:</b> é como dividir a conta do restaurante <b>enquanto o garçom ainda traz mais
-                bebidas</b> — você não sabe o total final, então qualquer divisão feita agora ficará errada
-                quando a conta fechar;</li>
-            <li><b>Regra:</b> o split precisa de uma <b>"fotografia" estável</b> do consumo — todos os
-                relógios parados — para que a nova divisão seja <b>correta e definitiva</b>.</li>
-        </ul>
-    </div>
-
-    <h3 class="sub">11.3 Quem usa e como chega nessa tela?</h3>
+    <h3 class="sub">11.2 Quem usa e como chega nessa tela?</h3>
     <ul>
         <li>O <b>supervisor</b> (quem distribui o serviço) vê a lista de atribuições dele e clica no botão
             <b>"Dividir"</b> numa delas;</li>
@@ -1120,78 +1181,49 @@ flowchart TD
         <li>O supervisor <b>escolhe o mecânico</b> que vai entrar e confirma.</li>
     </ul>
     <div class="note" style="background:#eef9ef;border-color:#bfe3c3;border-left-color:#2e7d32;">
-        <b>Exemplo:</b> a atribuição "Trocar painel" estava com o mecânico João (4h). O supervisor decide
+        <b>Exemplo:</b> a atribuição "Trocar painel" estava com o mecânico João. O supervisor decide
         chamar a Maria para ajudar. Ele clica em <b>Dividir</b>, escolhe a Maria e confirma. Pronto: agora
-        João e Maria têm a atribuição — e as horas são recalculadas entre os dois.
+        João e Maria têm a atribuição — <b>as horas não são mais repartidas</b> (o tempo é compartilhado
+        pela skill).
     </div>
 
-    <h3 class="sub">11.4 Como as horas são recalculadas (a "conta" do sistema)</h3>
-    <p>O sistema olha a atribuição que será dividida — e também as <b>outras atribuições da mesma task</b>
-        (mesmo serviço) — para fazer esta conta:</p>
+    <h3 class="sub">11.3 O que o sistema faz hoje (após a decisão de 08/09)</h3>
+    <p>O Split <b>não recalcula mais horas</b>. Ele apenas:</p>
     <ul>
-        <li><b>Total reservado</b> = soma das horas planejadas de todos os mecânicos que estão <b>ativos</b>
-            na task (não iniciado, aguardando, trabalhando, pausado, bloqueado, repassado);</li>
-        <li><b>Já consumido</b> = horas que já foram realmente trabalhadas/apontadas (incluindo o que está
-            com o cronômetro rodando agora);</li>
-        <li><b>Saldo</b> = total reservado − já consumido (ou seja, <b>quanto ainda falta fazer</b>);</li>
-        <li><b>Nova divisão</b> = saldo ÷ (quantidade de mecânicos ativos + 1 novo).</li>
+        <li><b>Cria um novo assignment</b> para o mecânico escolhido, com status <b>ASSIGNED</b> (já com
+            supervisor e identificação preenchidos — pronto para começar);</li>
+        <li><b>Mantém as horas como estão</b> — o tempo é acompanhado pelo <b>modelo de HH por SKILL</b>
+            (seção 10.2), que pode estourar;</li>
+        <li><b>Registra no histórico</b> quem entrou na atribuição (auditoria).</li>
     </ul>
-    <div class="note" style="background:#eef9ef;border-color:#bfe3c3;border-left-color:#2e7d32;">
-        <b>Exemplo prático (o caso que motivou a mudança):</b>
-        <ul style="margin:4px 0 0 0;">
-            <li><b>Antes (dividia ao meio):</b> uma atribuição de <b>0,88h</b> era dividida em
-                <b>0,44h + 0,44h</b>. Se dividissem de novo um dos 0,44h, virava
-                <b>0,44h + 0,22h + 0,22h</b> — <b>desproporcional</b> (um ficava com o dobro dos outros);</li>
-            <li><b>Hoje (redistribui o saldo):</b> o sistema junta o total (<b>0,88h</b>), desconta o que já
-                foi trabalhado e divide igualmente entre os 3 mecânicos → <b>≈0,29h + 0,29h + 0,29h</b>
-                (todos com a mesma carga).</li>
-        </ul>
+    <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
+        <b>Próxima evolução (direção apontada na decisão #10):</b> o cenário ideal é o supervisor
+        <b>distribuir os mecânicos diretamente por JIC</b>, deixando a atual tela de "Dividir" como
+        etapa opcional. Escopo a ser tratado em <b>tarefa futura</b>.
     </div>
 
-    <h3 class="sub">11.5 O que acontece quando o supervisor confirma a divisão</h3>
-    <ol>
-        <li>O sistema <b>refaz a conta na hora de salvar</b> (por segurança — o valor pode ter mudado
-            enquanto o supervisor estava na tela);</li>
-        <li><b>Se alguém já estourou as horas</b> (trabalhou mais do que o planejado), essa pessoa
-            <b>mantém o que já usou + recebe uma parte do rateio</b> — para não "sumir" com o trabalho que
-            já foi feito nem passar do total da atribuição;</li>
-        <li><b>Todos os mecânicos ativos da task recebem o novo valor</b> (a divisão justa);</li>
-        <li><b>O novo mecânico entra como "Atribuído"</b> (já com o supervisor e identificação preenchidos
-            — fica pronto para começar);</li>
-        <li>O sistema <b>guarda no histórico</b> tudo o que fez (quem entrou, como as horas foram divididas)
-            para auditoria;</li>
-        <li>Mostra um <b>resumo de sucesso</b> na tela: novo mecânico, total da atribuição, quanto já foi usado
-            e o saldo.</li>
-    </ol>
 
-    <div class="prop-box">
-        <div class="prop-head"><span class="tag-alt">Confirmar com o cliente</span> &nbsp;Resumo para validação</div>
-        <ul style="margin:6px 0 0 0;">
-            <li>O <b>Split/Dividir</b> serve para <b>adicionar um mecânico</b> a uma atribuição e <b>repartir as
-                horas restantes</b> de forma igual entre todos (considerando as outras atribuições da mesma task);</li>
-            <li>Ele <b>não divide mais ao meio</b> — ele <b>redistribui o saldo</b> (total − consumido)
-                entre os mecânicos ativos + o novo;</li>
-            <li><b>Não permite dividir</b> com cronômetro aberto ou sem saldo de horas;</li>
-            <li>O novo mecânico já entra como <b>atribuído</b> e tudo fica registrado no histórico.</li>
-        </ul>
-        <b>Se estiver de acordo com este comportamento, o OK de vocês encerra esta validação.</b>
+
+
+    <!-- ==================== 12. DECISÃO: IMPEDITIVO NA ABERTURA DA NR ==================== -->
+    <h2 class="section" id="secao12">12. "Impeditivo" na Abertura da Não Rotina (NR/NRC) — <span style="color:#1e6b2e;">DECIDIDO</span></h2>
+
+    <div class="prop-box" style="background:#eef9ef;border-color:#2e7d32;">
+        <div class="prop-head" style="color:#1e6b2e;"><span class="tag-new" style="background:#2e7d32;">Decisão #8 — Leonel/DIGEX (08/09)</span> &nbsp;Opção A aprovada</div>
+        "<b>Opção A — toda NR não impeditiva</b> (abertura em paralelo, mecânico não pausa nada; tendência
+        atual)."<br>
+        Ou seja: <b>nenhuma NR bloqueia o apontamento do mecânico</b>. A abertura ocorre <b>em paralelo</b> à
+        atividade em execução — o mecânico <b>não pausa, não bloqueia e não altera nada</b> no seu
+        assignment/timesheet. O conceito de <b>"NR impeditiva" deixa de existir</b>.
     </div>
 
-    <!-- ==================== 12. DISCUSSÃO: IMPEDITIVO NA ABERTURA DA NR ==================== -->
-    <h2 class="section" id="secao12">12. Discussão em aberto — "Impeditivo" na Abertura da Não Rotina (NR/NRC)</h2>
-
-    <div class="prop-box">
-        <div class="prop-head"><span class="tag-alt">Decisão pendente</span> &nbsp;Este ponto precisa de uma definição final</div>
-        O conceito de <b>NR impeditiva</b> existia no sistema, foi <b>solicitado para remover</b> e, na
-        implementação atual (MRO-122), ficou fixado como <b>"toda NR é impeditiva"</b>
-        (<code>$v_impeditivo = 'S'</code> — sempre ativo na criação automática). Agora o cliente pediu um
-        comportamento diferente na abertura da NR — e o papel do <b>impeditivo</b> precisa ser
-        <b>decidido de forma definitiva</b>. Esta seção documenta o contexto para a discussão.
-    </div>
-
-    <h3 class="sub">12.1 O que a abertura de NR faz HOJE (implementado — Fase 01)</h3>
-    <p>Ao clicar em <b>Abrir Não Rotina</b> no cronômetro, a <code>blank_abertura_nrc</code> executa, na rota
-        do mecânico (tudo numa transação):</p>
+    <h3 class="sub">12.1 O que a abertura de NR faz HOJE (implementado — Fase 01) <span class="tag-alt">a alterar</span></h3>
+    <p>
+        Hoje o conceito de <b>NR impeditiva</b> está fixado como <b>"toda NR é impeditiva"</b>
+        (MRO-122 — <code>$v_impeditivo = 'S'</code>, sempre ativo na criação automática). Ao clicar em
+        <b>Abrir Não Rotina</b> no cronômetro, a <code>blank_abertura_nrc</code> executa, na rota do
+        mecânico (tudo numa transação):
+    </p>
     <ol>
         <li>Cria a NR em <span class="badge b-gray">DRAFT</span> <b>sem tela própria de preenchimento</b> —
             após criar, <b>redireciona para a <code>form_public_mro_tasks</code></b> (form geral de tarefa) para o
@@ -1208,7 +1240,7 @@ flowchart TD
         <b>Play (clock-in)</b>. O preenchimento da NR cai no form geral de edição de tarefas
         (<code>form_public_mro_tasks</code>).</p>
 
-    <h3 class="sub">12.2 O que o cliente pediu (comportamento desejado)</h3>
+    <h3 class="sub">12.2 O que o cliente pediu (comportamento definido — decisão #8)</h3>
     <ul>
         <li><b>Tela simplificada de abertura da NR</b> — dedicada ao mecânico, apenas com os campos
             necessários para o preenchimento inicial da solicitação. Hoje os dados são digitados na
@@ -1220,30 +1252,37 @@ flowchart TD
             especial do mecânico) e <b>retorna normalmente ao trabalho</b>, como se nada tivesse acontecido.</li>
     </ul>
 
-    <h3 class="sub">12.3 O ponto central da discussão — o que fazer com o "Impeditivo"?</h3>
+    <h3 class="sub">12.3 As opções que estavam em discussão — <span style="color:#1e6b2e;">Opção A escolhida</span></h3>
+    <div class="note green">
+        <b>DECIDIDO (Leonel/DIGEX — 08/09 — decisão #8): Opção A.</b> O conceito de <b>NR impeditiva
+        deixa de existir</b>; nenhuma NR pausa/bloqueia o apontamento do mecânico. As opções B e C abaixo
+        ficam apenas como registro histórico da discussão.
+    </div>
     <div class="note warn">
-        <b>Pergunta a decidir:</b> o conceito de <b>NR impeditiva</b> deve <b>existir</b> (e ser escolhido
-        pelo mecânico) ou <b>toda NR deve seguir um dos comportamentos fixos</b> abaixo?
+        <b>Pergunta que foi decidida:</b> o conceito de <b>NR impeditiva</b> deve <b>existir</b> (e ser
+        escolhido pelo mecânico) ou <b>toda NR deve seguir um dos comportamentos fixos</b> abaixo?
         <ul style="margin:6px 0 0 0;">
-            <li><b>Opção A — Toda NR "NÃO impeditiva"</b> (abertura em paralelo): a rotina de origem
+            <li><b style="color:#1e6b2e;">&#10004; Opção A — Toda NR "NÃO impeditiva"</b> (abertura em paralelo)
+                <span class="badge b-green">ESCOLHIDA — decisão #8</span>: a rotina de origem
                 <b>continua</b> normalmente; o mecânico não pausa/bloqueia nada; a NR segue o fluxo de
                 avaliação sem afetar o apontamento dele;</li>
-            <li><b>Opção B — Toda NR "impeditiva"</b> (comportamento atual MRO-122): a atribuição
+            <li><b>Opção B — Toda NR "impeditiva"</b> (comportamento atual MRO-122)
+                <span class="badge b-gray">descartada</span>: a atribuição
                 (assignment) do mecânico é <b>congelada</b> (pausa relógio +
                 assignment <span class="badge b-red">BLOCKED</span> +
                 <code>is_blocked_labor=true</code>) até a NR ser avaliada; o retorno ao trabalho é avisado
                 pelo <b>supervisor</b> quando houver condições de retomar;</li>
-            <li><b>Opção C — Mecânico escolhe</b> na tela de abertura: um campo "Impeditivo: Sim/Não"
-                (ou equivalente) decide o comportamento no momento do achado.</li>
+            <li><b>Opção C — Mecânico escolhe</b> na tela de abertura <span class="badge b-gray">descartada</span>:
+                um campo "Impeditivo: Sim/Não" (ou equivalente) decide o comportamento no momento do achado.</li>
         </ul>
     </div>
 
-    <h3 class="sub">12.4 Como cada opção afeta o fluxo (contexto)</h3>
+    <h3 class="sub">12.4 Comparativo das opções (contexto da decisão)</h3>
     <table>
         <tr>
             <th style="width:160px;">Cenário</th>
-            <th>Sem impeditivo (paralelo)</th>
-            <th>Com impeditivo (congela o ASSIGNMENT do mecânico)</th>
+            <th style="background:#e8f5e9;color:#1e6b2e;">&#10004; Sem impeditivo (paralelo) — <b>ESCOLHIDA</b></th>
+            <th style="background:#f1f3f5;color:#4a5568;">Com impeditivo (congela o ASSIGNMENT) — <b>descartada</b></th>
         </tr>
         <tr>
             <td><b>Ao abrir a NR</b></td>
@@ -1279,17 +1318,22 @@ flowchart TD
         </tr>
     </table>
 
-    <!-- ==================== 13. DEVOLUÇÃO DE FERRAMENTAS (PENDENTE) ==================== -->
-    <h2 class="section" id="secao13">13. Ponto pendente — Regra de Devolução de Ferramentas no Clock-Out</h2>
+    <!-- ==================== 13. DEVOLUÇÃO DE FERRAMENTAS (DECIDIDO) ==================== -->
+    <h2 class="section" id="secao13">13. Devolução de Ferramentas no Clock-Out — <span style="color:#1e6b2e;">DECIDIDO</span></h2>
 
-    <div class="prop-box">
-        <div class="prop-head"><span class="tag-alt">Pendente de validação</span> &nbsp;Alinhar com DIGEX antes de implementar</div>
-        Este ponto trata da <b>trava de devolução de ferramentas</b> (FR-03) no clock-out. Há uma proposta
-        interna (Rodrigo/Nicolas) para <b>flexibilizar essa trava</b> — e precisamos do <b>OK da DIGEX</b>
-        antes de implementar. O bloco abaixo descreve a regra <b>atual</b> (obrigatória nos motivos 2 e 6).
+    <div class="prop-box" style="background:#eef9ef;border-color:#2e7d32;">
+        <div class="prop-head" style="color:#1e6b2e;"><span class="tag-new" style="background:#2e7d32;">Decisão #9 — Leonel/DIGEX (08/09)</span> &nbsp;Sugestão do Nicolas aprovada</div>
+        "<b>Usar a 3.2 — Sugestão do Nicolas — comportamento por motivo.</b>" — a regra aprovada está
+        detalhada no <b>13.2</b>.
+        <div style="margin-top:8px;padding:8px 12px;background:#fffdf5;border-left:4px solid #e0a800;border-radius:4px;">
+            <b>Justificativa do cliente (texto do Leonel):</b> "Pois é importante que o mecânico devolva a
+            ferramenta antes de concluir a tarefa, pois <b>evita esquecimentos de ferramentas físicas em
+            partes das aeronaves</b> etc., evitando <b>acidentes / não conformidades e má qualidade de
+            serviço</b>."
+        </div>
     </div>
 
-    <h3 class="sub">13.0 Regra ATUAL (FR-03) — o que o sistema faz hoje</h3>
+    <h3 class="sub">13.0 Regra ATUAL (FR-03) — o que o sistema faz hoje <span class="tag-alt">a alterar</span></h3>
     <div class="note warn">
         <b>Regra:</b> nos motivos <b>Fim de Turno/Repasse (2)</b> e <b>Conclusão (6)</b>, o mecânico
         <b>deve devolver as ferramentas em custódia dele NESTA TASK</b> antes de encerrar.
@@ -1304,6 +1348,11 @@ flowchart TD
         ferramentas pendentes na <b>task inteira</b> (não só as do mecânico) — pois pode haver
         ferramentas órfãs de mecânicos que já saíram. A task <b>não vai para Inspeção (SUPSIG)</b>
         com ferramentas pendentes.
+    </div>
+    <div class="note green">
+        <b>Como fica após a decisão #9 (08/09):</b> a trava do <b>motivo 2 (Fim de Turno/Repasse)
+        deixa de existir</b> — passa a apenas <b>alertar</b>. A <b>trava permanece somente no motivo 6
+        (Conclusão)</b>. Ver <b>13.2</b> (regra aprovada).
     </div>
 
     <h3 class="sub">13.1 O problema relatado (por que mudar)</h3>
@@ -1320,7 +1369,10 @@ flowchart TD
             ferramenta em custódia) pode <b>atrapalhar o fluxo de trabalho</b> do mecânico.</li>
     </ul>
 
-    <h3 class="sub">13.2 Sugestão do Nicolas — comportamento por motivo</h3>
+    <h3 class="sub">13.2 Sugestão do Nicolas — comportamento por motivo <span class="badge b-green">ESCOLHIDA — decisão #9</span></h3>
+    <div class="note green">
+        <b>APROVADO (Leonel/DIGEX — 08/09 — decisão #9):</b> esta é a regra que será implementada.
+    </div>
     <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
         <ul style="margin:6px 0 0 0;">
             <li><b>Motivos 1 a 5</b> (Pausa Curta, Fim de Turno/Repasse, Impedimento: Material, Impedimento:
@@ -1328,95 +1380,117 @@ flowchart TD
                 um alerta</b> para o mecânico (ciência), <b>sem bloquear</b> o encerramento do clock-out
                 (<b>encerramento da ATRIBUIÇÃO</b>);</li>
             <li><b>Motivo 6</b> (Timesheet Finalizado / Tarefa Concluída): a devolução da ferramenta
-                <b>continua obrigatória</b> para permitir o encerramento do clock-out
-                (<b>encerramento da ATRIBUIÇÃO</b>) — trava mantida.</li>
+                <b>continua obrigatória</b> — o mecânico <b>não conclui a tarefa com ferramenta em custódia
+                na task</b>; sem a devolução o encerramento do clock-out (<b>ATRIBUIÇÃO</b>) é
+                <b>bloqueado</b> — <b>trava mantida</b>.</li>
         </ul>
     </div>
+    <div class="prop-box" style="background:#fffdf5;border-color:#e0a800;">
+        <div class="prop-head" style="color:#8a6d00;"><i class="fa-solid fa-triangle-exclamation"></i> Motivo declarado pelo cliente para manter a trava no motivo 6</div>
+        "Pois é importante que o mecânico devolva a ferramenta antes de concluir a tarefa, pois
+        <b>evita esquecimentos de ferramentas físicas em partes das aeronaves</b> etc., evitando
+        <b>acidentes / não conformidades e má qualidade de serviço</b>."
+    </div>
 
-    <h3 class="sub">13.3 Proposta do Rodrigo (a que queremos implementar — sujeita ao OK da DIGEX)</h3>
-    <div class="note warn">
-        <b>Contexto técnico:</b> o fechamento <span class="badge b-gray">COMPLETED</span> da <b>Task</b>
+    <h3 class="sub">13.3 Proposta do Rodrigo <span class="badge b-gray">descartada</span></h3>
+    <div class="note" style="background:#f1f3f5;border-color:#d9e2ec;border-left-color:#9aa5b1;">
+        <b>Descartada na decisão #9 (08/09).</b> Contexto técnico que embasava a proposta: o fechamento
+        <span class="badge b-gray">COMPLETED</span> da <b>Task</b>
         depende de <b>outras etapas que ainda serão implementadas</b> no sistema (supervisão/inspeção). Neste
-        momento, no <b>fechamento do timesheet</b> (que encerra a <b>ATRIBUIÇÃO</b> do mecânico), podemos focar
-        apenas nesta etapa — <b>não há necessidade de uma trava tão rígida no clock-out</b>, pois isso pode
+        momento, no <b>fechamento do timesheet</b> (que encerra a <b>ATRIBUIÇÃO</b> do mecânico), poderíamos focar
+        apenas nesta etapa — <b>não haveria necessidade de uma trava tão rígida no clock-out</b>, pois isso pode
         atrapalhar o fluxo de trabalho.
         <ul style="margin:6px 0 0 0;">
-            <li><b>Em vez de bloquear o encerramento da ATRIBUIÇÃO</b>, o sistema deve <b>alertar o mecânico em
+            <li><b>Em vez de bloquear o encerramento da ATRIBUIÇÃO</b>, o sistema deveria <b>alertar o mecânico em
                 todos os fechamentos</b>, apenas para ciência (aviso de que há ferramentas em custódia);</li>
             <li><b>No encerramento final da TASK</b> (realizado pela <b>supervisão/inspeção</b> ou
-                <b>dupla inspeção</b>), todas as pendências (incluindo ferramentas) serão
-                <b>tratadas e resolvidas</b> para que a Task possa ser finalizada.</li>
+                <b>dupla inspeção</b>), todas as pendências (incluindo ferramentas) seriam
+                <b>tratadas e resolvidas</b> para que a Task pudesse ser finalizada.</li>
         </ul>
-        Ou seja: <b>nenhum motivo bloquearia</b> o encerramento da ATRIBUIÇÃO (clock-out) por ferramentas em
-        custódia — todos passariam a apenas <b>alertar</b> o mecânico; a cobrança/devolução efetiva ficaria
-        concentrada no <b>encerramento final da TASK</b> (supervisão/inspeção).
+        Ou seja, nesta proposta <b>nenhum motivo bloquearia</b> o encerramento da ATRIBUIÇÃO (clock-out) por
+        ferramentas em custódia. <b>O cliente preferiu manter a trava no motivo 6</b> (garantia de que a
+        ferramenta não fique esquecida na aeronave antes da conclusão).
     </div>
 
-    <h3 class="sub">13.4 O que precisa ser validado com a DIGEX</h3>
-    <ol>
-        <li>A proposta do Rodrigo (alerta em todos os fechamentos da <b>ATRIBUIÇÃO</b>, sem travar o clock-out
-            por ferramentas) está <b>OK para a DIGEX</b>?</li>
-        <li>Se sim: <b>implementamos</b> essa regra — os motivos 1 a 6 passam a apenas <b>alertar</b> o mecânico
-            sobre ferramentas em custódia, sem bloquear o encerramento da <b>ATRIBUIÇÃO</b>; a devolução
-            efetiva fica para o encerramento final da <b>TASK</b> (supervisão/inspeção).</li>
-        <li>Caso a DIGEX prefira manter a regra atual, indicar <b>quais motivos</b> devem continuar
-            bloqueando o encerramento da <b>ATRIBUIÇÃO</b>.</li>
-    </ol>
+    <h3 class="sub">13.4 Ponto em aberto (levantado pelo William) — ferramentas que ficam na aeronave</h3>
+    <div class="note warn">
+        <b>Dúvida:</b> com a trava mantida no motivo 6, <b>o que acontece com as ferramentas que ficam no
+        avião</b> (por necessidade do serviço, entre etapas) e que <b>não precisam</b> voltar fisicamente à
+        Ferramentaria para o mecânico concluir?
+        <ul style="margin:6px 0 0 0;">
+            <li><b>Como definir</b> quais ferramentas <b>devem ser controladas pela trava</b> e quais
+                <b>não precisam</b>?</li>
+            <li><b>Ideia sugerida:</b> criar um <b>flag na custódia</b> em que o mecânico registra que a
+                ferramenta <b>"ficou na aeronave"</b> — e, com isso, o sistema <b>permite fechar o
+                clock-out</b> mesmo com ela em custódia.</li>
+        </ul>
+        <b>Status:</b> <b>sem decisão</b> — precisa de definição do cliente (e de modelagem técnica) antes
+        de implementar a trava do motivo 6.
+    </div>
 
-    <!-- ==================== 14. CHECKLIST DE DECISÕES PENDENTES ==================== -->
-    <h2 class="section" id="secao14">14. Checklist de Decisões Pendentes (validar com DIGEX / Leonel / Danilo)</h2>
+    <!-- ==================== 14. CHECKLIST DAS DECISÕES ==================== -->
+    <h2 class="section" id="secao14">14. Checklist das Decisões (Leonel/DIGEX — 08/09/2026)</h2>
 
     <div class="note" style="background:#eaf4ff;border-color:#b6d4fe;border-left-color:#0d6efd;">
-        <b>Como usar este checklist:</b> este documento foi preparado para <b>impressão</b>. Na reunião de
-        validação, marque o quadrado (<b>☐</b> &rarr; <b>☑</b>) de cada decisão conforme for definida e
-        anote ao lado o <b>resultado</b> (opção escolhida, valor, responsável e data). As decisões tomadas
-        aqui viram requisito para as próximas tarefas do fluxo de apontamento (MRO-130 em diante).
+        <b>Status das decisões:</b> os itens <b>1 a 4 e 6 a 10</b> foram <b>decididos pelo Leonel (DIGEX)
+        em 08/09/2026</b> (<b>☑</b>). Permanecem em aberto:
+        <ul style="margin:6px 0 0 0;">
+            <li><b>Item 5</b> — o cliente respondeu <b>"CONFIRMAR FLUXO"</b>: pediu para confirmar o fluxo
+                de retomada <b>antes de aprovar</b>;</li>
+            <li><b>Ponto 13.4</b> (levantado pelo William) — ferramentas que <b>ficam na aeronave</b>: como
+                diferenciá-las na trava do motivo 6.</li>
+        </ul>
+        <b style="color:#8a6d00;">Para os itens ainda em aberto</b>, registrar no retorno do cliente:
+        <b>decisão tomada</b> (opção + valor), <b>responsável</b> e <b>data</b> — o item então sai do
+        checklist e a regra é incorporada na seção correspondente.
+        As decisões abaixo viram requisito para as próximas tarefas do fluxo de apontamento
+        (MRO-130 em diante).
     </div>
 
     <table>
         <tr>
             <th style="width:34px;">OK</th>
             <th style="width:28px;">#</th>
-            <th>Decisão pendente — o que precisa ser definido</th>
+            <th>Decisão — o que foi definido / o que falta definir</th>
             <th>Opções em jogo / contexto</th>
             <th style="width:80px;">Ref.</th>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>1</td>
             <td><b>HH mínimo para criar novo assignment</b> (rota 2b — Fim de Turno/Repasse quando o
                 mecânico é o último ativo da task).</td>
-            <td>Qual o <b>menor saldo de horas</b> que ainda justifica criar um novo assignment para o
-                supervisor redistribuir? Abaixo desse valor, a task volta para
-                <span class="badge b-orange">PENDING_PROG</span> (Programação aumenta o HH). Ex.: 0,1h /
-                0,5h / 1h / outro.</td>
-            <td>10.3 / 10.5 (item 2)</td>
+            <td><b>DECIDIDO (Leonel/DIGEX — 08/09): eliminado.</b> O sistema <b>sempre cria</b> o novo
+                assignment; não há mais decisão por saldo nem retorno à Programação para ajustar HH.</td>
+            <td>10.3</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>2</td>
             <td><b>Teto de HH por mecânico</b> no rateio do saldo.</td>
-            <td>Sem teto, o rateio progressivo pode concentrar todo o saldo num único mecânico (ex.: 13h).
-                Criar teto configurável, usar valor fixo (ex.: 8h) ou ratear tudo confiando no alerta de
-                estouro já existente?</td>
-            <td>10.5 (item 1)</td>
+            <td><b>DECIDIDO (Leonel/DIGEX — 08/09 — decisão #2): não deve ter teto.</b> O mecânico dá
+                clock-in/clock-out e o <b>HH apontado por todos é salvo e agregado por SKILL da tarefa</b>
+                para <b>análise comparativa</b> (<b>planejado (JIC)</b> × <b>apontado</b>) — basta
+                <b>somar os apontamentos no final</b>, sem rateio por mecânico.</td>
+            <td>10.2</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>3</td>
             <td><b>Regra de redistribuição do saldo na rota 2</b> (devolução de HH de quem encerra a
                 participação).</td>
-            <td>Validar com Leonel/Danilo: somente os <b>assignments ativos</b> recebem; rateio progressivo
-                conforme os mecânicos saem (fórmula do split — <code>mCalculaSplit</code>).</td>
-            <td>10.2 / 10.3</td>
+            <td><b>DECIDIDO (Leonel/DIGEX — 08/09 — decisão #3): não tem necessidade de ter essa regra
+                agora.</b> A regra de redistribuição do saldo <b>não será implementada</b>.</td>
+            <td>10.2</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>4</td>
             <td><b>Impedimentos 3/4/5 &rarr; Programação</b>: sinalização à Programação para tratar.</td>
-            <td>A task <b>NÃO muda de status</b> (permanece onde está); fica só a sinalização
+            <td><b>APROVADO (Leonel/DIGEX — 08/09 — decisão #4):</b> seguir conforme está no item 10.4 —
+                a task <b>NÃO muda de status</b> (permanece onde está); fica só a sinalização
                 (assignment <span class="badge b-red">BLOCKED</span> + flag na task) para a Programação
-                tratar. <b>CONFIRMAR OK?</b></td>
+                tratar.</td>
             <td>10.4</td>
         </tr>
         <tr>
@@ -1424,74 +1498,85 @@ flowchart TD
             <td>5</td>
             <td><b>Retomada do mecânico após impedimento resolvido</b>: como ele é avisado/liberado para
                 voltar a apontar.</td>
-            <td>Proposta (fluxo combinado): a liberação é informada por <b>comunicação da empresa</b>
+            <td><b>PENDENTE (Leonel/DIGEX — 08/09): "CONFIRMAR FLUXO".</b> O cliente <b>não decidiu</b> —
+                pediu para <b>confirmar o fluxo</b> antes de aprovar. Proposta em análise (fluxo combinado):
+                a liberação é informada por <b>comunicação da empresa</b>
                 (fora do sistema — rádio, telefone, presencial), <b>sem ação/notificação automática</b> que
                 "destrave"; o mecânico dá <b>Play</b> no assignment e ele volta de
                 <span class="badge b-red">BLOCKED</span> para <span class="badge b-blue">IN_PROGRESS</span>.
-                <b>CONFIRMAR OK?</b></td>
+                <br><b>Aguardando:</b> confirmação do fluxo pelo cliente.</td>
             <td>10.4</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>6</td>
             <td><b>Campo "Motivo do bloqueio" no assignment</b> (novo campo para os motivos 3/4/5).</td>
-            <td>Incluir na tela do clock-out? Texto livre? Obrigatório sempre que o assignment ficar
-                <span class="badge b-red">BLOCKED</span>? Grava no assignment e aparece no relatório da
-                Programação (item 7).</td>
+            <td><b>APROVADO (Leonel/DIGEX — 08/09 — decisão #6):</b> "ser <b>obrigatório o mecânico
+                justificar/comentar o motivo</b>". Campo de texto <b>livre</b> na tela do clock-out,
+                <b>obrigatório</b> sempre que o assignment ficar <span class="badge b-red">BLOCKED</span>
+                (motivos 3/4/5); grava no assignment e aparece no relatório da Programação (item 7).</td>
             <td>10.4</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>7</td>
             <td><b>Relatório único para a Programação</b> (assignments e seus status de bloqueio).</td>
-            <td>Confirmar escopo: mecânico, skill, status do assignment
-                (<code>IN_PROGRESS/PAUSED/BLOCKED/...</code>), HH planejado × apontado e, para cada
-                <span class="badge b-red">BLOCKED</span>, o motivo digitado pelo mecânico (item 6).</td>
+            <td><b>APROVADO (Leonel/DIGEX — 08/09 — decisão #7): OK.</b> Escopo confirmado: mecânico,
+                skill, status do assignment (<code>IN_PROGRESS/PAUSED/BLOCKED/...</code>), HH planejado ×
+                apontado e, para cada <span class="badge b-red">BLOCKED</span>, o motivo digitado pelo
+                mecânico (item 6).</td>
             <td>10.4</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>8</td>
             <td><b>Impeditivo na abertura da NR/NRC</b>: decidir o papel do "impeditivo".</td>
-            <td><b>Opção A</b> — toda NR não impeditiva (abertura em paralelo, mecânico não pausa nada;
-                tendência atual) &times; <b>Opção B</b> — toda NR impeditiva (comportamento atual MRO-122,
-                congela a atribuição (assignment) do mecânico) &times; <b>Opção C</b> — mecânico escolhe na tela de abertura.</td>
+            <td><b>DECIDIDO (Leonel/DIGEX — 08/09 — decisão #8): <span style="color:#1e6b2e;">Opção A</span>
+                — toda NR não impeditiva</b> (abertura em paralelo: o mecânico não pausa/bloqueia nada).
+                O conceito de "NR impeditiva" <b>deixa de existir</b>. As opções B (toda impeditiva) e
+                C (mecânico escolhe) foram descartadas.</td>
             <td>12.2 / 12.3</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>9</td>
             <td><b>Devolução de ferramentas no clock-out</b>: OK da DIGEX para a proposta do Rodrigo.</td>
-            <td>Nenhum motivo bloqueia o encerramento da <b>ATRIBUIÇÃO</b> por ferramentas em custódia —
-                todos apenas <b>alertam</b> o mecânico; a devolução efetiva fica para o encerramento final
-                da <b>TASK</b> (supervisão/inspeção). Se não OK: indicar quais motivos continuam bloqueando.</td>
-            <td>13.3 / 13.4</td>
+            <td><b>DECIDIDO (Leonel/DIGEX — 08/09 — decisão #9): usar a sugestão do Nicolas (3.2) —
+                comportamento por motivo.</b> <b>Motivos 1 a 5:</b> ferramentas em custódia <b>apenas
+                alertam</b> o mecânico, sem bloquear o encerramento da <b>ATRIBUIÇÃO</b>. <b>Motivo 6
+                (Conclusão):</b> devolução <b>continua obrigatória</b> (trava mantida) — para evitar
+                ferramenta esquecida na aeronave (acidentes/não conformidades). A proposta do Rodrigo
+                (alerta em todos os motivos) foi <b>descartada</b>.
+                <br><b>Ponto em aberto:</b> ferramentas que <b>ficam na aeronave</b> — como diferenciá-las
+                na trava (ideia do William: <b>flag na custódia</b> "ficou na aeronave"). Ver 13.4.</td>
+            <td>13.2 / 13.4</td>
         </tr>
         <tr>
-            <td>☐</td>
+            <td>☑</td>
             <td>10</td>
-            <td><b>Split (Dividir)</b>: confirmar que o comportamento atual está correto.</td>
-            <td>Validar se é isso mesmo que o sistema faz hoje: adicionar mecânico, redistribuir o saldo
-                (total &minus; consumido) entre os ativos + novo, não dividir ao meio, bloquear com
-                cronômetro aberto ou sem saldo.</td>
-            <td>11.1 a 11.5</td>
+            <td><b>Split (Dividir)</b>: comportamento atualizado (decisão 08/09).</td>
+            <td><b>DECIDIDO (Leonel/DIGEX — 08/09 — decisão #10):</b> o Split <b>apenas cria mais um
+                assignment</b> (define "quem trabalha") — <b>não reparte mais horas</b>. O bloqueio por
+                "sem saldo de horas" foi removido.
+                <div style="margin-top:6px;padding:6px 10px;background:#fffdf5;border-left:3px solid #e0a800;border-radius:3px;">
+                    "<b>O ideal seria simplificar, deixar o supervisor distribuir os mecânicos por JIC, mas
+                    não ter uma trava de HH por mecânico</b>, deixar livre para eles apontarem e
+                    <b>somar os apontamentos e comparar com o HH planejado da JIC</b>."
+                    <br><b>Justificativa:</b> "Pode <b>atrapalhar o fluxo de distribuição de trabalho</b>.
+                    <b>Simplificar</b>. Como ainda vamos manter o <b>fluxo de trabalho atual (papel etc)</b>,
+                    esse split pode <b>atrapalhar a agilidade das áreas</b>."
+                </div></td>
+            <td>11.1 a 11.3</td>
         </tr>
     </table>
 
-    <div class="prop-box">
-        <div class="prop-head"><span class="tag-alt">Registro</span> &nbsp;Resultado das decisões</div>
-        Para cada item marcado acima, registrar: <b>decisão tomada</b> (opção + valor), <b>responsável</b> e
-        <b>data</b>. Este documento será atualizado conforme as definições — o item sai do checklist e a
-        regra passa a ser incorporada nas seções correspondentes (10 a 13).
-    </div>
-
     <!-- ==================== RODAPÉ ==================== -->
     <div class="doc-footer">
-        MRO System — Documento de apoio ao fluxo de apontamento (clock-out). Fase 01: estado implementado.
-        Fase 02 (seções 10 a 13): proposta de alterações do Leonel/DIGEX em validação — nada da Fase 02 foi
-        implementado. Seção 11: split conforme implementado (aguardando OK). Seção 13: regra de devolução de
-        ferramentas (proposta Rodrigo) aguardando OK da DIGEX. Em caso de dúvida sobre status ou regras,
-        consulte o time de sistemas.
+        MRO System — Documento de apoio ao fluxo de apontamento (clock-out). <b>Fase 01:</b> estado
+        implementado. <b>Fase 02:</b> decisões do Leonel/DIGEX de <b>08/09/2026</b>, incorporadas em
+        10/09/2026 — índice na <b>seção 10.5</b> e detalhamento na <b>seção 14</b>.
+        <b>Pendentes:</b> item 5 (confirmar o fluxo de retomada) e ponto 13.4 (ferramentas que ficam na
+        aeronave). Em caso de dúvida sobre status ou regras, consulte o time de sistemas.
     </div>
 </div>
 </body>
