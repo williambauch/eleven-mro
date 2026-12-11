@@ -1,0 +1,53 @@
+Bom dia Leonel. Segue as anotações de hoje.
+
+REUNIÃO 11/09 – PLANEJAMENTO & PROGRAMAÇÃO
+Participantes: Leonel, Débora e Danilo
+
+Fizemos testes de validação dos itens da reunião de 21/08 e foram aprovados. Itens 1-3 (Cadastro do Projeto) , Item 4 (Importação Primavera) , Itens 5-6 (Cadastro da Tarefa) , Itens 7-8 (Lista de Tarefa) , Itens 9-10 (Gantt) , Item 11 (Layout de colunas por usuário). OK!
+
+AJUSTES
+1. Lista de Tarefas – campos no SELECT principal
+Incluir coluna Calibrated (Y/N) ao lado do IS_RII
+Incluir a descrição do WBS (ID + descrição)
+Revisar a coluna JIC Number: está duplicada e uma delas fica sempre vazia
+Adicionar o campo is_calibrated_tool na listagem
+
+2. Clock-Out – bloqueio de material
+• Quando uma atribuição que estava BLOCKED voltar para Play (clock-in), desligar a caixa vermelha (complemento do fluxo de bloqueio)
+
+DECISÃO 
+3. Devolução de ferramentas no clock-out (item 9 – DECIDIDO)
+Aprovada a proposta do Nicolas (comportamento por motivo)
+• Motivos 1 a 5: ferramentas em custódia apenas alertam o mecânico, sem bloquear o encerramento da atribuição
+• Motivo 6 (Conclusão): devolução OBRIGATÓRIA – trava mantida, sem exceção
+
+PENDENTE
+4. Durante a reunião ficou combinado que será enviada pela Digex um relatório com os campos visíveis exatos e necessários para abertura de NR pela mecânica. A intenção é enxugar ao máximo o formulário com foco na usabilidade via tablet.
+
+=============================
+
+REUNIAO  11/09 - PLANEJAMENTO & PROGRAMAÇÃO - leonel, debora, danilo
+
+COLOCA NO SELECT PRINCPAL DA lista DE TAREFAS  os campos:
+a) COLOCAR CALIBRAED Y OU N NA LISTAGEM DE TAREFAS COLOCAR AOS LADO DE IS_RII
+b) COLCOAR TAMBÉM A DECRIÇÃO DO WBS (ID E DESCRICA)
+
+REVER A COLUNA JIC NUMBER QUE ESTÁ DUPLICADA E UMA UMA FICA SEMPRE VAZIO;
+
+
+QUANDO UMA ATRIBUIÇÃO QUE ESTAVA BLOQUEADA (BLOCKED) VOLTOU PARA PLAY DESLIGA CAIXA VERMELHA , COMPLEMENTANDO O FLUXO ABAIXO 
+6. As 6 Rotas do Clock-Out (motivos)
+3 Impedimento: Falta de Material
+Alteração	BLOCKED	is_blocked_material=TRUE  → task NÃO muda de status (permanece onde está). A Programação enxerga/é notificada para tratar (visibilidade). Ver seção 10.4.
+
+
+DECISÃO DE PROJETO 
+A SOBRE O fluxo_clockout_tarefas.html SOBRE ESSE ITEM
+	9	Devolução de ferramentas no clock-out: OK da DIGEX para a proposta do Rodrigo.	DECIDIDO (Leonel/DIGEX — 08/09 — decisão #9): usar a sugestão do Nicolas (3.2) — comportamento por motivo. Motivos 1 a 5: ferramentas em custódia apenas alertam o mecânico, sem bloquear o encerramento da ATRIBUIÇÃO. Motivo 6 (Conclusão): devolução continua obrigatória (trava mantida) — para evitar ferramenta esquecida na aeronave (acidentes/não conformidades). A proposta do Rodrigo (alerta em todos os motivos) foi descartada.
+Ponto em aberto: ferramentas que ficam na aeronave — como diferenciá-las na trava (ideia do William: flag na custódia "ficou na aeronave"). Ver 13.4.
+
+FICOU DECIDO QUE É PARA BLOQUEAR SEM EXCEÇÃO QUANDO FOR NO MOTIVO 6
+
+
+
+
